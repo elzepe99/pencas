@@ -137,6 +137,6 @@ Cosas que el spec no cerraba y resolví así (cambiables):
 ## Pendiente
 
 - Probar el push en un teléfono real (Android y iPhone instalado). Se verificó el envío del servidor contra un servicio de push falso (VAPID, cifrado aes128gcm, 410 borra la suscripción) y el service worker en el navegador, pero el navegador de prueba bloquea las notificaciones.
-- Validar los IDs/temporadas reales de API-Football con una key (ver arriba).
+- **API-Football: el plan gratis no alcanza.** Probado el 9 dic 2026 con una key Free: los IDs del spec son correctos (13 Libertadores, 11 Sudamericana, 268 Uruguay), pero el plan gratis solo da acceso a las temporadas 2022–2024 ("Free plans do not have access to this season"). La temporada 2027 todavía no existe en la API (aparece cerca de febrero). Para datos reales: plan Pro (USD 19/mes, se puede pagar solo en temporada) o carga manual desde Admin.
 - Correr `supabase start` + el flujo completo de Google OAuth en una máquina con Docker: el SQL se validó con `npm run db:check` (Postgres con un stub de `auth`), no contra el stack completo de Supabase.
 - Deploy (Vercel + Supabase cloud): pasos en [`docs/DEPLOY.md`](docs/DEPLOY.md).
