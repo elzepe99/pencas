@@ -46,8 +46,8 @@ En Google Cloud Console, en tu ID de cliente OAuth, sumá como URI de redirecci�
    | Variable | Valor |
    | --- | --- |
    | `NEXT_PUBLIC_SUPABASE_URL` | URL del proyecto de Supabase |
-   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon key |
-   | `SUPABASE_SERVICE_ROLE_KEY` | service_role key (secreta) |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon key (o, con el nombre nuevo, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) |
+   | `SUPABASE_SERVICE_ROLE_KEY` | service_role key, secreta (o `SUPABASE_SECRET_KEY`) |
    | `NEXT_PUBLIC_SITE_URL` | `https://<tu-app>.vercel.app` |
    | `PENCA_BOOTSTRAP_ADMIN_EMAIL` | tu email de Google: entrás y quedás admin global |
    | `API_FOOTBALL_KEY` | tu key de api-sports (vacía = datos mock) |
@@ -56,7 +56,8 @@ En Google Cloud Console, en tu ID de cliente OAuth, sumá como URI de redirecci�
    | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | generá claves **nuevas** con `npx web-push generate-vapid-keys` (no las de `.env.local`) |
    | `VAPID_SUBJECT` | `mailto:<tu email>` |
 
-   No pongas `PENCA_DEMO` en producción.
+   No pongas `PENCA_DEMO` en producción. Si falta alguna variable de Supabase, la app no cae en demo: `/login` muestra "La app no está configurada".
+   Las variables `NEXT_PUBLIC_*` se fijan al momento del build: si las agregás o cambiás, hacé **Deployments → Redeploy**.
 4. **Deploy**. Desde ahí, cada push a `main` publica solo, y cada rama o PR tiene su URL de preview.
 
 ## 3. Cron de la sync (cada 5 min)

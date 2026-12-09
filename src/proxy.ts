@@ -1,11 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isDemoMode, supabasePublicEnv } from "@/lib/env";
 
 // Refresca la sesión de Supabase en cada request (cookies httpOnly). En modo demo no hace nada.
 export async function proxy(request: NextRequest) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (process.env.PENCA_DEMO === "1" || !url || !anon) return NextResponse.next();
+  const { url, anonKey: anon } = supabasePublicEnv();
+  if (isDemoMode() || !url || !anon) return NextResponse.next();
   let response = NextResponse.next({ request });
   const supabase = createServerClient(url, anon, {
     cookies: {

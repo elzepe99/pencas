@@ -28,7 +28,7 @@ Para resetear la base con el seed: `npx supabase db reset`.
 npm install && npm run dev:demo
 ```
 
-Datos en memoria (se reinician con el server), entrás como Leo y desde **Perfil → Demo** podés ver la app como un jugador común. Sirve para mirar la UI y probar flujos; la sync corre en modo mock.
+Datos en memoria (se reinician con el server; en producción solo se activa con `PENCA_DEMO=1`), entrás como Leo y desde **Perfil → Demo** podés ver la app como un jugador común. Sirve para mirar la UI y probar flujos; la sync corre en modo mock.
 
 ## Google OAuth
 

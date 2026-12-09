@@ -22,7 +22,7 @@ for (const f of [".env.local", ".env"]) {
 
 async function main() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
   if (!url || !key) throw new Error("Faltan NEXT_PUBLIC_SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY en .env.local");
   const i = process.argv.indexOf("--tournament");
   const force = i > 0 ? { tournamentId: process.argv[i + 1] } : undefined;

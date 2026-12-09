@@ -2,18 +2,22 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { supabasePublicEnv, supabaseServiceKey } from "@/lib/env";
 
 export function supabaseEnv() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !anon) throw new Error("Faltan NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY (ver .env.example)");
-  return { url, anon };
+  const { url, anonKey } = supabasePublicEnv();
+  if (!url || !anonKey) {
+    throw new Error("Faltan NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY (o NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY). En Vercel: Settings → Environment Variables, y después Redeploy.");
+  }
+  return { url, anon: anonKey };
 }
 
 /** Cliente con la sesión del usuario (cookies httpOnly). Respeta RLS. */
 export async function createSupabaseServer() {
-  const { url, anon } = supabaseEnv();
+  // Primero las cookies: así la página es dinámica y, si faltan variables, el error sale al pedirla
+  // y no en el build (un build fallido dejaría publicado el deploy anterior).
   const store = await cookies();
+  const { url, anon } = supabaseEnv();
   return createServerClient(url, anon, {
     cookies: {
       getAll: () => store.getAll(),
@@ -31,7 +35,7 @@ export async function createSupabaseServer() {
 /** Cliente con service role: salta RLS. Solo servidor (sync, admin de usuarios). */
 export function createSupabaseAdmin() {
   const { url } = supabaseEnv();
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!key) throw new Error("Falta SUPABASE_SERVICE_ROLE_KEY");
+  const key = supabaseServiceKey();
+  if (!key) throw new Error("Falta SUPABASE_SERVICE_ROLE_KEY (o SUPABASE_SECRET_KEY)");
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }

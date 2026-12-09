@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getRepo } from "@/lib/data";
-import { isDemoMode } from "@/lib/env";
+import { isDemoMode, supabasePublicEnv } from "@/lib/env";
 import { USERS } from "@/lib/demo/dataset";
 import { demoUuid } from "@/lib/demo/ids";
 import { demoLoginAction } from "@/app/actions";
@@ -12,7 +12,9 @@ export const metadata: Metadata = { title: "Entrar" };
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const sp = await searchParams;
   const demo = isDemoMode();
-  if (!demo && (await (await getRepo()).getMe())) redirect("/");
+  const env = supabasePublicEnv();
+  const misconfigured = !demo && (!env.url || !env.anonKey);
+  if (!demo && !misconfigured && (await (await getRepo()).getMe())) redirect("/");
   return (
     <main className="login">
       <div className="login-card">
@@ -26,7 +28,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         {sp.error === "oauth" && (
           <p className="notice notice-danger" role="alert">No pudimos entrar con Google. Probá de nuevo o usá usuario y contraseña.</p>
         )}
-        {demo ? (
+        {misconfigured ? (
+          <p className="notice notice-danger" role="alert">
+            <span>La app no está configurada: faltan las variables de Supabase (<code>NEXT_PUBLIC_SUPABASE_URL</code> y <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>). Cargalas en el hosting y volvé a publicar.</span>
+          </p>
+        ) : demo ? (
           <form action={demoLoginAction} className="card card-pad stack gap-3">
             <h2 className="t-heading">Modo demo</h2>
             <p className="t-body-sm t-secondary">No hay Supabase configurado: los datos viven en memoria y se reinician con el servidor. Elegí con quién entrar.</p>
