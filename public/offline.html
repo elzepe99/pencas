@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es-UY">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sin conexión · Penca</title>
+  <script>try{var t=localStorage.getItem("penca-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}</script>
+  <style>
+    :root { --bg: #f3f5f9; --text: #1d2433; --muted: #5b6475; --btn: #2563eb; --btn-text: #fff; color-scheme: light; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0f131b; --text: #e8ecf3; --muted: #a3acbd; --btn: #4a80f0; --btn-text: #0f131b; color-scheme: dark; } }
+    :root[data-theme="dark"] { --bg: #0f131b; --text: #e8ecf3; --muted: #a3acbd; --btn: #4a80f0; --btn-text: #0f131b; color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 1.5rem; background: var(--bg); color: var(--text);
+      font: 1rem/1.5 "Space Grotesk Variable", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    main { max-width: 22rem; text-align: center; }
+    img { inline-size: 4rem; block-size: 4rem; border-radius: 1rem; }
+    h1 { font-size: 1.5rem; line-height: 1.2; margin: 1rem 0 0.5rem; text-wrap: balance; }
+    p { margin: 0 0 1.5rem; color: var(--muted); text-wrap: pretty; }
+    button { min-block-size: 44px; padding: 0 1.25rem; border: 0; border-radius: 10px; background: var(--btn); color: var(--btn-text); font: inherit; font-weight: 600; cursor: pointer; }
+    button:focus-visible { outline: 2px solid var(--btn); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/icon-192.png" alt="" width="64" height="64">
+    <h1>Estás sin conexión</h1>
+    <p>Para ver partidos y guardar pronósticos necesitás internet. Cuando vuelva la señal, probá de nuevo.</p>
+    <button type="button" onclick="location.reload()">Reintentar</button>
+  </main>
+</body>
+</html>

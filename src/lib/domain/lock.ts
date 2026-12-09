@@ -1,0 +1,51 @@
+import type { MatchStatus } from "./types";
+
+export interface LockableMatch {
+  kickoffAt: string | Date | null;
+  status: MatchStatus;
+  homeTeamId: string | null;
+  awayTeamId: string | null;
+}
+
+const toMs = (d: string | Date) => (typeof d === "string" ? Date.parse(d) : d.getTime());
+
+/**
+ * ¿Se puede crear o cambiar el pronóstico? Solo hasta el kickoff, con la hora del servidor.
+ * Un partido sin cruce definido o sin horario no se puede pronosticar.
+ */
+export function isPredictionOpen(m: LockableMatch, now: Date): boolean {
+  if (m.status !== "scheduled") return false;
+  if (!m.homeTeamId || !m.awayTeamId || !m.kickoffAt) return false;
+  return now.getTime() < toMs(m.kickoffAt);
+}
+
+/** Los especiales (campeón y goleador) cierran al empezar el primer partido del torneo. */
+export function areSpecialsOpen(firstKickoff: string | Date | null, now: Date): boolean {
+  if (!firstKickoff) return true;
+  return now.getTime() < toMs(firstKickoff);
+}
+
+/** ¿Se ven los pronósticos de los demás? Recién cuando el partido cierra. */
+export function arePredictionsPublic(m: Pick<LockableMatch, "kickoffAt" | "status">, now: Date): boolean {
+  if (m.status === "live" || m.status === "finished") return true;
+  if (!m.kickoffAt) return false;
+  return now.getTime() >= toMs(m.kickoffAt);
+}
+
+/** Etiqueta corta del tiempo que falta para el cierre ("2 h 15 min", "3 días"). */
+export function timeLeftLabel(kickoffAt: string | Date, now: Date): string {
+  const ms = toMs(kickoffAt) - now.getTime();
+  if (ms <= 0) return "Cerrado";
+  const min = Math.floor(ms / 60000);
+  if (min < 60) return `${Math.max(min, 1)} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `${h} h ${String(min % 60).padStart(2, "0")} min`;
+  const d = Math.floor(h / 24);
+  return d === 1 ? "1 día" : `${d} días`;
+}
+
+/** Menos de 3 h para el cierre: lo marcamos como urgente. */
+export function isClosingSoon(kickoffAt: string | Date, now: Date): boolean {
+  const ms = toMs(kickoffAt) - now.getTime();
+  return ms > 0 && ms < 3 * 3600 * 1000;
+}

@@ -1,0 +1,268 @@
+{
+  "_comment": "Mock de GET /fixtures. Fechas relativas a _anchor (se corren al ancla del seed).",
+  "_anchor": "2027-01-01T00:00:00.000Z",
+  "get": "fixtures",
+  "parameters": {
+    "league": "11",
+    "season": "2027"
+  },
+  "errors": [],
+  "results": 5,
+  "response": [
+    {
+      "fixture": {
+        "id": 9000013,
+        "date": "2026-12-19T01:00:00+00:00",
+        "status": {
+          "long": "",
+          "short": "FT",
+          "elapsed": 90
+        }
+      },
+      "league": {
+        "id": 11,
+        "season": 2027,
+        "name": "Copa Sudamericana",
+        "round": "Knockout Round Play-offs"
+      },
+      "teams": {
+        "home": {
+          "id": 900013,
+          "name": "Defensor Sporting",
+          "logo": null
+        },
+        "away": {
+          "id": 900017,
+          "name": "Cerro",
+          "logo": null
+        }
+      },
+      "goals": {
+        "home": 2,
+        "away": 1
+      },
+      "score": {
+        "halftime": {
+          "home": null,
+          "away": null
+        },
+        "fulltime": {
+          "home": 2,
+          "away": 1
+        },
+        "extratime": {
+          "home": null,
+          "away": null
+        },
+        "penalty": {
+          "home": null,
+          "away": null
+        }
+      }
+    },
+    {
+      "fixture": {
+        "id": 9000014,
+        "date": "2026-12-19T03:30:00+00:00",
+        "status": {
+          "long": "",
+          "short": "FT",
+          "elapsed": 90
+        }
+      },
+      "league": {
+        "id": 11,
+        "season": 2027,
+        "name": "Copa Sudamericana",
+        "round": "Knockout Round Play-offs"
+      },
+      "teams": {
+        "home": {
+          "id": 900019,
+          "name": "Lanús",
+          "logo": null
+        },
+        "away": {
+          "id": 900018,
+          "name": "Boston River",
+          "logo": null
+        }
+      },
+      "goals": {
+        "home": 1,
+        "away": 0
+      },
+      "score": {
+        "halftime": {
+          "home": null,
+          "away": null
+        },
+        "fulltime": {
+          "home": 1,
+          "away": 0
+        },
+        "extratime": {
+          "home": null,
+          "away": null
+        },
+        "penalty": {
+          "home": null,
+          "away": null
+        }
+      }
+    },
+    {
+      "fixture": {
+        "id": 9000015,
+        "date": "2027-01-02T01:00:00+00:00",
+        "status": {
+          "long": "",
+          "short": "NS",
+          "elapsed": null
+        }
+      },
+      "league": {
+        "id": 11,
+        "season": 2027,
+        "name": "Copa Sudamericana",
+        "round": "Round of 16"
+      },
+      "teams": {
+        "home": {
+          "id": 900014,
+          "name": "Liverpool",
+          "logo": null
+        },
+        "away": {
+          "id": 900020,
+          "name": "Cruzeiro",
+          "logo": null
+        }
+      },
+      "goals": {
+        "home": null,
+        "away": null
+      },
+      "score": {
+        "halftime": {
+          "home": null,
+          "away": null
+        },
+        "fulltime": {
+          "home": null,
+          "away": null
+        },
+        "extratime": {
+          "home": null,
+          "away": null
+        },
+        "penalty": {
+          "home": null,
+          "away": null
+        }
+      }
+    },
+    {
+      "fixture": {
+        "id": 9000016,
+        "date": "2027-01-02T03:30:00+00:00",
+        "status": {
+          "long": "",
+          "short": "NS",
+          "elapsed": null
+        }
+      },
+      "league": {
+        "id": 11,
+        "season": 2027,
+        "name": "Copa Sudamericana",
+        "round": "Round of 16"
+      },
+      "teams": {
+        "home": {
+          "id": 900013,
+          "name": "Defensor Sporting",
+          "logo": null
+        },
+        "away": {
+          "id": 900019,
+          "name": "Lanús",
+          "logo": null
+        }
+      },
+      "goals": {
+        "home": null,
+        "away": null
+      },
+      "score": {
+        "halftime": {
+          "home": null,
+          "away": null
+        },
+        "fulltime": {
+          "home": null,
+          "away": null
+        },
+        "extratime": {
+          "home": null,
+          "away": null
+        },
+        "penalty": {
+          "home": null,
+          "away": null
+        }
+      }
+    },
+    {
+      "fixture": {
+        "id": 9000017,
+        "date": "2027-01-03T03:00:00+00:00",
+        "status": {
+          "long": "",
+          "short": "NS",
+          "elapsed": null
+        }
+      },
+      "league": {
+        "id": 11,
+        "season": 2027,
+        "name": "Copa Sudamericana",
+        "round": "Round of 16"
+      },
+      "teams": {
+        "home": {
+          "id": 900021,
+          "name": "Corinthians",
+          "logo": null
+        },
+        "away": {
+          "id": 900022,
+          "name": "U. Católica",
+          "logo": null
+        }
+      },
+      "goals": {
+        "home": null,
+        "away": null
+      },
+      "score": {
+        "halftime": {
+          "home": null,
+          "away": null
+        },
+        "fulltime": {
+          "home": null,
+          "away": null
+        },
+        "extratime": {
+          "home": null,
+          "away": null
+        },
+        "penalty": {
+          "home": null,
+          "away": null
+        }
+      }
+    }
+  ]
+}

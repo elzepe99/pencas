@@ -1,0 +1,81 @@
+{
+  "_comment": "Mock de GET /leagues?search=. IDs esperados según el spec; confirmalos con tu key.",
+  "get": "leagues",
+  "errors": [],
+  "results": 3,
+  "response": [
+    {
+      "league": {
+        "id": 13,
+        "name": "CONMEBOL Libertadores",
+        "type": "Cup"
+      },
+      "country": {
+        "name": "World"
+      },
+      "seasons": [
+        {
+          "year": 2026,
+          "start": "2026-02-03",
+          "end": "2026-11-28",
+          "current": false
+        },
+        {
+          "year": 2027,
+          "start": "2027-02-02",
+          "end": "2027-11-27",
+          "current": true
+        }
+      ]
+    },
+    {
+      "league": {
+        "id": 11,
+        "name": "CONMEBOL Sudamericana",
+        "type": "Cup"
+      },
+      "country": {
+        "name": "World"
+      },
+      "seasons": [
+        {
+          "year": 2026,
+          "start": "2026-03-03",
+          "end": "2026-11-21",
+          "current": false
+        },
+        {
+          "year": 2027,
+          "start": "2027-03-02",
+          "end": "2027-11-20",
+          "current": true
+        }
+      ]
+    },
+    {
+      "league": {
+        "id": 268,
+        "name": "Primera División - Apertura",
+        "type": "League"
+      },
+      "country": {
+        "name": "Uruguay",
+        "code": "UY"
+      },
+      "seasons": [
+        {
+          "year": 2026,
+          "start": "2026-02-01",
+          "end": "2026-12-13",
+          "current": false
+        },
+        {
+          "year": 2027,
+          "start": "2027-02-06",
+          "end": "2027-12-12",
+          "current": true
+        }
+      ]
+    }
+  ]
+}

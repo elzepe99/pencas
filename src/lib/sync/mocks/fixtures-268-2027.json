@@ -1,0 +1,217 @@
+{
+  "_comment": "Mock de GET /fixtures. Fechas relativas a _anchor (se corren al ancla del seed).",
+  "_anchor": "2027-01-01T00:00:00.000Z",
+  "get": "fixtures",
+  "parameters": {
+    "league": "268",
+    "season": "2027"
+  },
+  "errors": [],
+  "results": 4,
+  "response": [
+    {
+      "fixture": {
+        "id": 9000018,
+        "date": "2027-01-13T00:00:00+00:00",
+        "status": {
+          "long": "",
+          "short": "NS",
+          "elapsed": null
+        }
+      },
+      "league": {
+        "id": 268,
+        "season": 2027,
+        "name": "Campeonato Uruguayo",
+        "round": "Apertura - 1"
+      },
+      "teams": {
+        "home": {
+          "id": 900001,
+          "name": "Peñarol",
+          "logo": null
+        },
+        "away": {
+          "id": 900013,
+          "name": "Defensor Sporting",
+          "logo": null
+        }
+      },
+      "goals": {
+        "home": null,
+        "away": null
+      },
+      "score": {
+        "halftime": {
+          "home": null,
+          "away": null
+        },
+        "fulltime": {
+          "home": null,
+          "away": null
+        },
+        "extratime": {
+          "home": null,
+          "away": null
+        },
+        "penalty": {
+          "home": null,
+          "away": null
+        }
+      }
+    },
+    {
+      "fixture": {
+        "id": 9000019,
+        "date": "2027-01-13T02:30:00+00:00",
+        "status": {
+          "long": "",
+          "short": "NS",
+          "elapsed": null
+        }
+      },
+      "league": {
+        "id": 268,
+        "season": 2027,
+        "name": "Campeonato Uruguayo",
+        "round": "Apertura - 1"
+      },
+      "teams": {
+        "home": {
+          "id": 900015,
+          "name": "Danubio",
+          "logo": null
+        },
+        "away": {
+          "id": 900016,
+          "name": "Wanderers",
+          "logo": null
+        }
+      },
+      "goals": {
+        "home": null,
+        "away": null
+      },
+      "score": {
+        "halftime": {
+          "home": null,
+          "away": null
+        },
+        "fulltime": {
+          "home": null,
+          "away": null
+        },
+        "extratime": {
+          "home": null,
+          "away": null
+        },
+        "penalty": {
+          "home": null,
+          "away": null
+        }
+      }
+    },
+    {
+      "fixture": {
+        "id": 9000020,
+        "date": "2027-01-14T01:00:00+00:00",
+        "status": {
+          "long": "",
+          "short": "NS",
+          "elapsed": null
+        }
+      },
+      "league": {
+        "id": 268,
+        "season": 2027,
+        "name": "Campeonato Uruguayo",
+        "round": "Apertura - 1"
+      },
+      "teams": {
+        "home": {
+          "id": 900002,
+          "name": "Nacional",
+          "logo": null
+        },
+        "away": {
+          "id": 900014,
+          "name": "Liverpool",
+          "logo": null
+        }
+      },
+      "goals": {
+        "home": null,
+        "away": null
+      },
+      "score": {
+        "halftime": {
+          "home": null,
+          "away": null
+        },
+        "fulltime": {
+          "home": null,
+          "away": null
+        },
+        "extratime": {
+          "home": null,
+          "away": null
+        },
+        "penalty": {
+          "home": null,
+          "away": null
+        }
+      }
+    },
+    {
+      "fixture": {
+        "id": 9000021,
+        "date": "2027-01-14T03:30:00+00:00",
+        "status": {
+          "long": "",
+          "short": "NS",
+          "elapsed": null
+        }
+      },
+      "league": {
+        "id": 268,
+        "season": 2027,
+        "name": "Campeonato Uruguayo",
+        "round": "Apertura - 1"
+      },
+      "teams": {
+        "home": {
+          "id": 900017,
+          "name": "Cerro",
+          "logo": null
+        },
+        "away": {
+          "id": 900018,
+          "name": "Boston River",
+          "logo": null
+        }
+      },
+      "goals": {
+        "home": null,
+        "away": null
+      },
+      "score": {
+        "halftime": {
+          "home": null,
+          "away": null
+        },
+        "fulltime": {
+          "home": null,
+          "away": null
+        },
+        "extratime": {
+          "home": null,
+          "away": null
+        },
+        "penalty": {
+          "home": null,
+          "away": null
+        }
+      }
+    }
+  ]
+}
