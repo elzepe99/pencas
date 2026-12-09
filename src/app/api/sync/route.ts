@@ -13,16 +13,21 @@ import { createSupabaseAdmin } from "@/lib/supabase/server";
 // Opcional: ?tournament=<uuid> fuerza el refresco del fixture de ese torneo.
 export const dynamic = "force-dynamic";
 
-function authorized(req: NextRequest): boolean {
-  const secret = process.env.CRON_SECRET;
-  const got = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
-  if (!secret || !got) return false;
+// Espacios o saltos de línea al copiar y pegar la clave no deberían romper la sync.
+const clean = (s: string | null | undefined) => (s ?? "").trim().replace(/^["']|["']$/g, "");
+
+function authorized(req: NextRequest, secret: string): boolean {
+  const got = clean(req.headers.get("authorization")?.replace(/^\s*Bearer\s+/i, ""));
+  if (!got) return false;
   const a = Buffer.from(secret), b = Buffer.from(got);
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
 export async function POST(req: NextRequest) {
-  if (!authorized(req)) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  const secret = clean(process.env.CRON_SECRET);
+  // Distinto del 401 a propósito: así se sabe si falta configurarla en el hosting o si la clave no coincide.
+  if (!secret) return NextResponse.json({ error: "CRON_SECRET no está configurada en el servidor (hosting → variables de entorno → redeploy)" }, { status: 503 });
+  if (!authorized(req, secret)) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   if (isDemoMode()) return NextResponse.json({ error: "En modo demo la sync se corre desde el panel Admin" }, { status: 400 });
   const tournament = req.nextUrl.searchParams.get("tournament");
   const admin = createSupabaseAdmin();
