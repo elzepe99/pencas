@@ -142,11 +142,12 @@ export async function acceptInviteAction(fd: FormData) {
 
 // ─── Perfil ───
 export async function setThemeAction(theme: "light" | "dark") {
-  try { await (await getRepo()).updateProfile({ theme }); } catch { /* sin sesión: queda en localStorage */ }
+  try { await (await getRepo()).updateProfile({ theme }); revalidatePath("/perfil"); } catch { /* sin sesión: queda en localStorage */ }
 }
 
 export async function setNotifyAction(key: "notifyBeforeClose" | "notifyResults", value: boolean) {
   await (await getRepo()).updateProfile({ [key]: value });
+  revalidatePath("/perfil");
 }
 
 // ─── Notificaciones push ───
@@ -192,6 +193,7 @@ export async function onboardingAction(_: FormState, fd: FormData): Promise<Form
   const name = String(fd.get("name") ?? "").trim();
   if (name.length < 2 || name.length > 40) return { fieldErrors: { name: "Usá entre 2 y 40 caracteres." } };
   await (await getRepo()).updateProfile({ name, onboarded: true });
+  revalidatePath("/", "layout");
   const next = await consumePendingInvite();
   redirect(next ?? "/");
 }

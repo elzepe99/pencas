@@ -27,19 +27,19 @@ function must<T>(r: { data: T | null; error: { message: string; code?: string } 
 
 export async function createSupabaseRepo(): Promise<Repo> {
   const db: SupabaseClient = await createSupabaseServer();
-  let meCache: Me | null | undefined;
+  let meCache: Promise<Me | null> | undefined;
 
-  async function me(): Promise<Me | null> {
-    if (meCache !== undefined) return meCache;
-    const { data } = await db.auth.getUser();
-    if (!data.user) return (meCache = null);
-    const p = (await db.from("profiles").select(PROFILE_COLS).eq("id", data.user.id).maybeSingle()).data as any;
-    if (!p) return (meCache = null);
-    meCache = {
-      id: p.id, name: p.name, email: data.user.email ?? null, username: p.username, role: p.role, provider: p.auth_provider,
+  // Se guarda la promesa: los layouts y la página lo piden a la vez y alcanza con una consulta.
+  const me = () => (meCache ??= loadMe());
+  async function loadMe(): Promise<Me | null> {
+    const claims = (await db.auth.getClaims()).data?.claims;
+    if (!claims) return null;
+    const p = (await db.from("profiles").select(PROFILE_COLS).eq("id", claims.sub).maybeSingle()).data as any;
+    if (!p) return null;
+    return {
+      id: p.id, name: p.name, email: claims.email || null, username: p.username, role: p.role, provider: p.auth_provider,
       theme: p.theme, notifyBeforeClose: p.notify_before_close, notifyResults: p.notify_results, onboarded: p.onboarded,
     };
-    return meCache;
   }
   async function requireMe() {
     const m = await me();
@@ -97,12 +97,12 @@ export async function createSupabaseRepo(): Promise<Repo> {
       return rows.map(toTournament);
     },
     async getTournamentBundle(id) {
-      const t = (await db.from("tournaments").select(TOURNAMENT_COLS).eq("id", id).maybeSingle()).data;
-      if (!t) return null;
-      const [phases, matches] = await Promise.all([
+      const [{ data: t }, phases, matches] = await Promise.all([
+        db.from("tournaments").select(TOURNAMENT_COLS).eq("id", id).maybeSingle(),
         db.from("phases").select("id, tournament_id, name, sort_order").eq("tournament_id", id).order("sort_order"),
         db.from("matches").select(MATCH_COLS).eq("tournament_id", id).order("kickoff_at", { nullsFirst: false }),
       ]);
+      if (!t) return null;
       const ms = (must(matches) as any[]).map(toMatch).sort(byKickoff);
       const teams = new Map<string, Team>();
       for (const m of ms) for (const tm of [m.home, m.away]) if (tm) teams.set(tm.id, tm);
@@ -156,31 +156,29 @@ export async function createSupabaseRepo(): Promise<Repo> {
     async listMyGroups() {
       const m = await me();
       if (!m) return [];
-      const mems = must(await db.from("memberships").select("role, group:groups(*)").eq("user_id", m.id)) as any[];
-      const ids = mems.map((x) => x.group.id);
-      if (!ids.length) return [];
-      const st = must(await db.from("group_standings").select("group_id, user_id, points, rank, prev_rank").in("group_id", ids)) as any[];
-      const leaders = st.filter((r) => r.rank === 1);
-      const n = await names(leaders.map((r) => r.user_id));
+      const mems = must(await db.from("memberships")
+        .select("role, group:groups(*, members:memberships(profile:profiles(name), standing:group_standings(user_id, points, rank, prev_rank)))")
+        .eq("user_id", m.id)) as any[];
       return mems.map((x) => {
-        const rows = st.filter((r) => r.group_id === x.group.id);
+        // Uno a uno: PostgREST devuelve la fila de la tabla como objeto.
+        const rows = (x.group.members as any[]).filter((r) => r.standing).map((r) => ({ ...r.standing, name: r.profile?.name ?? null }));
         const s = groupToSummary(x.group, x.role, rows, m.id);
         const lead = rows.find((r) => r.rank === 1);
-        s.leaderName = lead ? (lead.user_id === m.id ? "Vos" : n.get(lead.user_id) ?? null) : null;
+        s.leaderName = lead ? (lead.user_id === m.id ? "Vos" : lead.name) : null;
         return s;
       });
     },
     async getGroup(id): Promise<GroupDetail | null> {
       const m = await requireMe();
-      const g = (await db.from("groups").select("*").eq("id", id).maybeSingle()).data as any;
-      if (!g) return null;
-      const [mems, st] = await Promise.all([
-        db.from("memberships").select("user_id, role").eq("group_id", id),
+      const [{ data: g }, mems, st] = await Promise.all([
+        db.from("groups").select("*").eq("id", id).maybeSingle(),
+        db.from("memberships").select("user_id, role, profile:profiles(name)").eq("group_id", id),
         db.from("group_standings").select("user_id, points, exact_hits, outcome_hits, rank, prev_rank").eq("group_id", id).order("rank"),
       ]);
+      if (!g) return null;
       const memRows = must(mems) as any[];
       const stRows = must(st) as any[];
-      const n = await names(memRows.map((r) => r.user_id));
+      const n = new Map<string, string>(memRows.map((r) => [r.user_id, r.profile?.name ?? "—"]));
       const roleOf = new Map(memRows.map((r) => [r.user_id, r.role]));
       const myRole = (roleOf.get(m.id) as any) ?? (m.role === "admin" ? "admin" : "player");
       const s = groupToSummary(g, myRole, stRows, m.id);

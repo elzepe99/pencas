@@ -17,7 +17,8 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getUser();
+  // Verifica la firma acá mismo (sin ir a Supabase) y solo sale a la red si hay que renovar la sesión.
+  await supabase.auth.getClaims();
   return response;
 }
 

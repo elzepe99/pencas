@@ -10,6 +10,7 @@
     "dev:demo:real": "cross-env PENCA_DEMO=1 FOOTBALL_PROVIDER=highlightly next dev",
     "build": "next build",
     "start": "next start",
+    "start:demo": "cross-env PENCA_DEMO=1 next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

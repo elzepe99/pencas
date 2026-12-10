@@ -7,6 +7,7 @@ import { getRepo } from "@/lib/data";
 import { isPredictionOpen } from "@/lib/domain/lock";
 import { pickTournament } from "@/lib/tournaments";
 import { TournamentSwitcher } from "@/components/TournamentSwitcher";
+import { LinkPending } from "@/components/LinkPending";
 import { ScrollNav } from "@/components/ScrollNav";
 import { UpdateStatus } from "@/components/UpdateStatus";
 import { PredictionBoard } from "@/components/PredictionBoard";
@@ -41,9 +42,10 @@ export default async function Partidos({ searchParams }: { searchParams: Promise
       <UpdateStatus t={t} matches={bundle?.matches ?? []} now={now} isAdmin={me.role === "admin"} />
       <ScrollNav className="tabs" label="Fase" active={phaseId} style={{ marginBlock: "var(--space-4) var(--space-5)", "--accent-color": t.accent } as CSSProperties}>
         {phases.map((p) => (
-          <Link key={p.id} href={`/partidos?t=${t.id}&fase=${p.id}`} className="tab" aria-current={p.id === phaseId ? "page" : undefined}>
+          <Link key={p.id} prefetch={false} href={`/partidos?t=${t.id}&fase=${p.id}`} className="tab" aria-current={p.id === phaseId ? "page" : undefined}>
             {p.name}
             {p.id === active?.phaseId && <span className="sr-only"> (fase actual)</span>}
+            <LinkPending />
           </Link>
         ))}
       </ScrollNav>

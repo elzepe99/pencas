@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { LinkPending } from "./LinkPending";
 import { CalendarDays, House, ShieldCheck, UserRound, UsersRound } from "lucide-react";
 
 const ITEMS = [
@@ -28,6 +29,7 @@ export function Nav({ isAdmin }: { isAdmin: boolean }) {
           <Link key={i.href} href={href} aria-current={active ? "page" : undefined}>
             <Icon size={22} strokeWidth={active ? 2.25 : 1.75} aria-hidden="true" />
             <span>{i.label}</span>
+            <LinkPending />
           </Link>
         );
       })}
