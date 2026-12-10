@@ -1,7 +1,7 @@
-// Sync con API-Football desde la terminal o un cron del sistema:
+// Sync de partidos desde la terminal o un cron del sistema:
 //   npm run sync                       → corre lo que toque (vivo / fixture cada 2 h) y manda los avisos push
 //   npm run sync -- --tournament <id>  → fuerza el fixture de un torneo
-// Lee .env.local / .env. Sin API_FOOTBALL_KEY usa los fixtures mock.
+// Lee .env.local / .env. Fuente: FOOTBALL_PROVIDER (con Highlightly o ESPN, solo corre con --tournament).
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { createClient } from "@supabase/supabase-js";

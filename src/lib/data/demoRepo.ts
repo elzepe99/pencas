@@ -1,11 +1,11 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { isPredictionOpen, areSpecialsOpen, arePredictionsPublic } from "@/lib/domain/lock";
+import { isPredictionOpen, areSpecialsOpen, arePredictionsPublic, isAwaitingResult } from "@/lib/domain/lock";
 import { can, canChangeRole } from "@/lib/domain/permissions";
 import { parseInviteInput } from "@/lib/domain/invite";
 import { resolveTopScorers } from "@/lib/domain/scorers";
 import { isValidScore, validateScoring } from "@/lib/domain/scoring";
-import { createMockApiFootball } from "@/lib/sync/client";
+import { getDemoFootballApi, isOnDemand } from "@/lib/sync/client";
 import { runSync } from "@/lib/sync/runner";
 import { notifyIfConfigured } from "@/lib/push/webpush";
 import { createDemoPushStore, createDemoSyncStore, demoDb, newInviteCode, recalcGroup, recalcTournament, refreshStart, type DMatch, type DTeam, type DTournament } from "@/lib/demo/store";
@@ -207,7 +207,7 @@ export async function createDemoRepo(): Promise<Repo> {
 
     async adminOverview() {
       requireAdmin();
-      const now = Date.now();
+      const now = new Date();
       return {
         tournaments: db.tournaments.map((t) => {
           const ms = db.matches.filter((m) => m.tournamentId === t.id);
@@ -216,14 +216,15 @@ export async function createDemoRepo(): Promise<Repo> {
           for (const r of runs) { if (r.status === "error") streak++; else break; }
           return {
             ...toT(t), matchCount: ms.length,
-            pendingResults: ms.filter((m) => m.kickoffAt && Date.parse(m.kickoffAt) + 150 * 60000 < now && (m.status === "scheduled" || m.status === "live" || (m.status === "finished" && m.home == null))).length,
+            pendingResults: ms.filter((m) => isAwaitingResult({ kickoffAt: m.kickoffAt, status: m.status, hasResult: m.home != null }, now)).length,
             overrides: ms.filter((m) => m.manualOverride).length,
+            groupCount: db.groups.filter((g) => g.tournamentId === t.id).length,
             lastRun: runs[0] ? { kind: runs[0].kind, status: runs[0].status, startedAt: runs[0].startedAt, changes: runs[0].changes, error: runs[0].error } : null,
             failingStreak: streak,
           };
         }),
         usersCount: db.profiles.length, adminsCount: db.profiles.filter((p) => p.role === "admin").length,
-        apiUsageToday: 0, apiDailyLimit: 90, apiMode: "mock",
+        apiUsageToday: 0, apiDailyLimit: 90, apiMode: getDemoFootballApi(db.anchor).mode,
         recentRuns: db.runs.slice(0, 8).map((r) => ({ kind: r.kind, status: r.status, startedAt: r.startedAt, changes: r.changes, error: r.error, tournamentName: db.tournaments.find((t) => t.id === r.tournamentId)?.name ?? null })),
       };
     },
@@ -233,7 +234,7 @@ export async function createDemoRepo(): Promise<Repo> {
       db.tournaments.push({
         id, name: input.name.trim(), season: input.season.trim(), kind: input.kind, status: "upcoming", source: input.source,
         apiLeagueId: input.source === "api" ? input.apiLeagueId : null, apiSeason: input.source === "api" ? input.apiSeason : null,
-        hasChampion: input.hasChampion, hasScorer: input.hasScorer, startsAt: null, accent: input.accent, autoSync: true, lastFixtureSyncAt: null, scorerSuggestions: [],
+        hasChampion: input.hasChampion, hasScorer: input.hasScorer, startsAt: null, accent: input.accent, autoSync: !isOnDemand(getDemoFootballApi(db.anchor).mode), lastFixtureSyncAt: null, scorerSuggestions: [],
       });
       return id;
     },
@@ -241,6 +242,18 @@ export async function createDemoRepo(): Promise<Repo> {
       requireAdmin();
       const t = db.tournaments.find((x) => x.id === id);
       if (t) Object.assign(t, patch);
+    },
+    async deleteTournament(id) {
+      requireAdmin();
+      if (db.groups.some((g) => g.tournamentId === id)) throw new RepoError("No se puede borrar: hay grupos jugando este torneo", "invalid");
+      const gone = new Set(db.matches.filter((m) => m.tournamentId === id).map((m) => m.id));
+      db.predictions = db.predictions.filter((p) => !gone.has(p.matchId));
+      db.specials = db.specials.filter((s) => s.tournamentId !== id);
+      db.results = db.results.filter((r) => r.tournamentId !== id);
+      db.matches = db.matches.filter((m) => m.tournamentId !== id);
+      db.phases = db.phases.filter((p) => p.tournamentId !== id);
+      db.runs = db.runs.filter((r) => r.tournamentId !== id);
+      db.tournaments = db.tournaments.filter((t) => t.id !== id);
     },
     async addPhase(tournamentId, name) {
       requireAdmin();
@@ -289,13 +302,14 @@ export async function createDemoRepo(): Promise<Repo> {
     },
     async runSync(force) {
       requireAdmin();
-      const summary = await runSync({ store: createDemoSyncStore(db), api: createMockApiFootball(db.anchor), dailyLimit: 90, force });
+      const api = getDemoFootballApi(db.anchor);
+      const summary = await runSync({ store: createDemoSyncStore(db), api, dailyLimit: 90, force: force ?? (isOnDemand(api.mode) ? {} : undefined) });
       summary.notifications = await notifyIfConfigured(createDemoPushStore(db));
       return summary;
     },
     async searchLeagues(q) {
       requireAdmin();
-      const list = await createMockApiFootball(db.anchor).searchLeagues(q);
+      const list = await getDemoFootballApi(db.anchor).searchLeagues(q);
       return list.map((l) => ({ id: l.league.id, name: l.league.name, country: l.country.name, seasons: l.seasons.map((s) => ({ year: s.year, current: s.current })).sort((a, b) => b.year - a.year) }));
     },
   };

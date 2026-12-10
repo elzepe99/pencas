@@ -9,7 +9,8 @@ GitHub (código) ──push a main──▶ Vercel (Next.js: pantallas, server a
                                     ▼  │
                                  Supabase (Postgres + Auth + RLS)
                                     
-/api/sync ──▶ API-Football (fixtures y resultados) ──▶ tabla matches ──▶ recálculo de tablas ──▶ avisos push
+/api/sync ──▶ avisos push
+Admin → Actualizar ──▶ Highlightly (respaldo: ESPN) ──▶ tabla matches ──▶ recálculo de tablas
 ```
 
 Todo entra en los planes gratis: Vercel Hobby (uso no comercial) y Supabase Free. El cron lo dispara Supabase y no Vercel, porque en el plan gratis los cron de Vercel corren como mucho una vez por día.
@@ -50,7 +51,8 @@ En Google Cloud Console, en tu ID de cliente OAuth, sumá como URI de redirecci�
    | `SUPABASE_SERVICE_ROLE_KEY` | service_role key, secreta (o `SUPABASE_SECRET_KEY`) |
    | `NEXT_PUBLIC_SITE_URL` | `https://<tu-app>.vercel.app` |
    | `PENCA_BOOTSTRAP_ADMIN_EMAIL` | tu email de Google: entrás y quedás admin global |
-   | `API_FOOTBALL_KEY` | tu key de api-sports (vacía = datos mock) |
+   | `HIGHLIGHTLY_API_KEY` | la clave de tu cuenta gratis de Highlightly (solo servidor) |
+   | `API_FOOTBALL_KEY` | opcional: solo se usa con `FOOTBALL_PROVIDER=api-football` |
    | `API_FOOTBALL_DAILY_LIMIT` | `90` |
    | `CRON_SECRET` | un texto largo al azar, por ejemplo `openssl rand -hex 32` |
    | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | generá claves **nuevas** con `npx web-push generate-vapid-keys` (no las de `.env.local`) |
@@ -101,6 +103,6 @@ En el panel **Admin** de la app también vas a ver las últimas sincronizaciones
 
 ## Costos y límites a vigilar
 
-- **API-Football gratis**: 100 requests por día. La sync frena en 90, y desde ahí se carga a mano y el panel Admin avisa. Si se queda corto, el plan Pro sale USD 19/mes.
+- **Partidos y resultados**: salen de Highlightly (plan gratis, 100 consultas por día), a pedido del admin. Si falla, ESPN completa los resultados que falten; si fallan las dos, se carga a mano. Ver el README.
 - **Supabase Free**: 500 MB de base, de sobra para una penca. Como el cron la usa cada 5 min, el proyecto no se pausa por inactividad.
 - **Vercel Hobby**: solo para uso no comercial. Si la penca cobra entrada o tiene sponsors, pasá a Pro.

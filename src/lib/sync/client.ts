@@ -1,3 +1,6 @@
+import type { MatchStatus } from "@/lib/domain/types";
+import { createEspnApi } from "./espn";
+import { createHighlightlyApi } from "./highlightly";
 import type { ApiEnvelope, ApiFixture, ApiLeague } from "./types";
 import libMock from "./mocks/fixtures-13-2027.json";
 import sudMock from "./mocks/fixtures-11-2027.json";
@@ -6,11 +9,35 @@ import leaguesMock from "./mocks/leagues.json";
 
 const BASE = "https://v3.football.api-sports.io";
 
+export type SyncMode = "live" | "mock" | "espn" | "highlightly";
+
+/** Fuentes que se consultan solo cuando lo pide un admin, nunca desde el cron. */
+export const isOnDemand = (mode: SyncMode) => mode === "espn" || mode === "highlightly";
+
+/** Un partido que ya está en la base. */
+export interface KnownMatch {
+  id: string;
+  apiFixtureId: number;
+  manualOverride: boolean;
+  status: MatchStatus;
+  kickoffAt: string | null;
+  home: number | null;
+  away: number | null;
+  homeName: string | null;
+  awayName: string | null;
+}
+
 export interface FootballApi {
-  readonly mode: "live" | "mock";
-  fixturesBySeason(league: number, season: number): Promise<ApiFixture[]>;
+  /** live = API-Football (con tope diario) · highlightly y espn = gratis, a pedido del admin · mock = datos de ejemplo */
+  readonly mode: SyncMode;
+  /** `known`: partidos del torneo que ya están en la base, por id de la fuente. */
+  fixturesBySeason(league: number, season: number, known?: Map<number, KnownMatch>): Promise<ApiFixture[]>;
   fixturesByIds(ids: number[]): Promise<ApiFixture[]>;
   searchLeagues(q: string): Promise<ApiLeague[]>;
+  /** Consultas gastadas por este cliente (solo en fuentes donde un torneo lleva más de una). */
+  requestsUsed?(): number;
+  /** Otra fuente para completar resultados si esta falla. Sus ids no son los de la base. */
+  backup?: { name: string; fixturesBySeason(league: number, season: number): Promise<ApiFixture[]> };
 }
 
 export class ApiFootballError extends Error {}
@@ -70,10 +97,29 @@ export function createMockApiFootball(anchor: Date): FootballApi {
   };
 }
 
-export function isMockMode(): boolean {
-  return process.env.API_FOOTBALL_MOCK === "1" || !process.env.API_FOOTBALL_KEY;
+/**
+ * De dónde salen los partidos: Highlightly (con ESPN de respaldo) salvo que FOOTBALL_PROVIDER diga otra cosa
+ * ("espn", "api-football" o "mock"). Que falte la clave no cambia la fuente: los ids de una no sirven en la otra.
+ */
+export function footballMode(): SyncMode {
+  const provider = process.env.FOOTBALL_PROVIDER?.trim().toLowerCase();
+  if (process.env.API_FOOTBALL_MOCK === "1" || provider === "mock") return "mock";
+  if (provider === "api-football") return process.env.API_FOOTBALL_KEY ? "live" : "mock";
+  return provider === "espn" ? "espn" : "highlightly";
 }
 
+const highlightly = () => createHighlightlyApi(process.env.HIGHLIGHTLY_API_KEY?.trim() || undefined);
+
 export function getFootballApi(anchor: Date): FootballApi {
-  return isMockMode() ? createMockApiFootball(anchor) : createApiFootball(process.env.API_FOOTBALL_KEY!);
+  const mode = footballMode();
+  if (mode === "mock") return createMockApiFootball(anchor);
+  if (mode === "live") return createApiFootball(process.env.API_FOOTBALL_KEY!);
+  return mode === "espn" ? createEspnApi() : highlightly();
+}
+
+/** El modo demo usa los datos de ejemplo, salvo que se pida una fuente real a propósito (FOOTBALL_PROVIDER). */
+export function getDemoFootballApi(anchor: Date): FootballApi {
+  const provider = process.env.FOOTBALL_PROVIDER?.trim().toLowerCase();
+  if (provider === "highlightly") return highlightly();
+  return provider === "espn" ? createEspnApi() : createMockApiFootball(anchor);
 }

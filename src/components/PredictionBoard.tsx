@@ -5,7 +5,7 @@ import { useMemo, useState, useTransition } from "react";
 import { CheckCircle2, ChevronRight, CircleDashed, Clock3, Lock, Minus, Plus, Save, Target } from "lucide-react";
 import type { Match } from "@/lib/data/types";
 import type { Score } from "@/lib/domain/types";
-import { isClosingSoon, isPredictionOpen, timeLeftLabel } from "@/lib/domain/lock";
+import { isAwaitingResult, isClosingSoon, isPredictionOpen, timeLeftLabel } from "@/lib/domain/lock";
 import { outcomeOf } from "@/lib/domain/scoring";
 import { dayGroupKey, formatDay, formatDayHeading, formatTime, plural } from "@/lib/format";
 import { savePredictionsAction } from "@/app/actions";
@@ -117,7 +117,8 @@ function MatchCard({ m, now, open, value, saved, dirty, showDay, onChange }: {
   const titleId = `m-${m.id}`;
 
   let status: React.ReactNode = null;
-  if (m.status === "live") status = <span className="tag tag-live"><span className="live-dot" aria-hidden="true" />En vivo{m.elapsed ? ` ${m.elapsed}'` : ""}</span>;
+  if (isAwaitingResult({ kickoffAt: m.kickoffAt, status: m.status, hasResult: !!m.result }, now)) status = <span className="tag tag-warning"><Clock3 size={14} aria-hidden="true" />Falta el resultado</span>;
+  else if (m.status === "live") status = <span className="tag tag-live"><span className="live-dot" aria-hidden="true" />En vivo{m.elapsed ? ` ${m.elapsed}'` : ""}</span>;
   else if (m.status === "finished") status = <span className="tag">Final</span>;
   else if (m.status === "postponed") status = <span className="tag tag-warning">Postergado</span>;
   else if (m.status === "cancelled") status = <span className="tag">Suspendido</span>;
@@ -127,6 +128,7 @@ function MatchCard({ m, now, open, value, saved, dirty, showDay, onChange }: {
       <Clock3 size={14} aria-hidden="true" /><span className="sr-only">Cierra en</span>{timeLeftLabel(m.kickoffAt, now)}
     </span>
   );
+  else if (!open && m.kickoffAt && Date.parse(m.kickoffAt) <= now.getTime()) status = <span className="tag"><Lock size={14} aria-hidden="true" />Ya empezó</span>;
   else if (!open) status = <span className="tag"><Lock size={14} aria-hidden="true" />Cerrado</span>;
 
   const teamLine = (side: "home" | "away") => {

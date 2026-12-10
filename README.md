@@ -44,7 +44,31 @@ Datos en memoria (se reinician con el server; en producción solo se activa con 
 
 En el primer login con Google se pide solo el nombre para mostrar.
 
-## API-Football
+## De dónde salen los partidos
+
+De **[Highlightly](https://highlightly.net/football-api/)** (plan gratis, 100 consultas por día), con **ESPN de respaldo**. Hace falta `HIGHLIGHTLY_API_KEY` en el servidor.
+
+- **Solo a pedido del admin.** Admin → *Actualizar todos los torneos*, o *Actualizar* en uno. El resultado queda en la base y todos leen de ahí. El cron no consulta ninguna de las dos (solo manda los avisos push).
+- **Cuánto gasta:** 2 o 3 consultas por torneo, más una por cada partido que terminó desde la última vez (hasta 25 por torneo).
+- **Cuándo entra ESPN:** si Highlightly falla, rechaza la clave o se queda sin consultas. Solo completa los partidos que no tienen resultado: no crea partidos, no cambia horarios y no pisa resultados. El panel avisa cuándo se usó, y la próxima actualización con Highlightly corrige lo que haga falta.
+- **Para importar un torneo nuevo** hace falta Highlightly: los ids de las dos fuentes son distintos.
+- **Aviso en Inicio y Partidos:** todos ven hace cuánto se actualizó. Al admin le aparece un botón si faltan resultados, si se juega dentro de 48 h y los horarios tienen más de un día, o si hay partidos sin hora confirmada.
+- **Borrar un torneo:** desde su panel, solo si ningún grupo lo juega.
+- **Cuándo actualizar:** antes de cada fecha (el cierre de pronósticos usa el horario guardado, así que un cambio de horario tiene que estar cargado) y al terminar los partidos.
+- **Resultado a los 90':** se calcula con el minuto de cada gol, sin alargue ni tanda. Si los goles no cierran con el marcador, el partido queda sin resultado y el panel pide cargarlo a mano.
+- **Local y visitante al revés:** pasa en algunos partidos de Highlightly. Se corrige solo con el detalle de goles cuando el partido termina.
+- **Hora sin confirmar:** Highlightly no lo marca, pone toda la fecha a la misma hora. Esos partidos quedan «A confirmar» y no se pueden pronosticar hasta tener horario (a menos de una semana se confía en el que haya).
+- **Abandonados:** no suman puntos; el admin puede cargar el resultado a mano.
+- **Condiciones de uso:** Highlightly no permite usar sus datos para apuestas. Los términos de Disney/ESPN no permiten el acceso automatizado: el respaldo es a riesgo propio y puede cortarse sin aviso.
+- Para sumar otra competición: `HIGHLIGHTLY_LEAGUES` en `src/lib/sync/highlightly.ts` (con su id de ESPN, que sale de `ESPN_LEAGUES`).
+- Para probar en local con datos reales: `npm run dev:demo:real` (gasta consultas de verdad).
+
+`FOOTBALL_PROVIDER` elige la fuente: `highlightly` (default), `espn`, `api-football` o `mock`. No la cambies con torneos ya importados: los ids son distintos en cada una.
+
+## API-Football (opcional, paga)
+
+Requiere `FOOTBALL_PROVIDER=api-football`. El plan gratis solo da las temporadas 2022–2024.
+
 
 1. Creá una cuenta en [api-football.com](https://www.api-football.com/) (dashboard de api-sports) y copiá tu key.
 2. En `.env.local`: `API_FOOTBALL_KEY=tu-key` (solo servidor, nunca va al cliente).
@@ -60,7 +84,7 @@ En el primer login con Google se pide solo el nombre para mostrar.
    delete from teams where api_team_id >= 900000;
    ```
 
-Sin key (o con `API_FOOTBALL_MOCK=1`) la sync usa los JSON de `src/lib/sync/mocks/` (forma real de la API) y no gasta requests.
+Con `FOOTBALL_PROVIDER=mock` (necesario para sincronizar los torneos del seed) la sync usa los JSON de `src/lib/sync/mocks/` (forma real de la API) y no gasta requests.
 
 ### Sync automática (cron)
 
@@ -99,7 +123,7 @@ En iPhone/iPad el push solo funciona con la app agregada a la pantalla de inicio
 | `npm test` | Vitest: puntos, cierre por kickoff, desempates, permisos, override vs sync, mapeo de API-Football, plan de requests, avisos push |
 | `npm run db:check` | Aplica migraciones + seed en Postgres en WASM (PGlite, sin Docker ni Postgres instalado; anda en Windows) y corre las pruebas de RLS/reglas (`scripts/sql/rls-tests.sql`) |
 | `npm run db:check:pg` | Lo mismo contra un Postgres local descartable (Linux, necesita los binarios de Postgres 15+) |
-| `npm run sync` | Sync con API-Football (o mock) |
+| `npm run sync` | Sync desde la terminal (con Highlightly o ESPN, `-- --tournament <id>`) |
 | `npx tsx scripts/gen-seed.ts` | Regenera `supabase/seed.sql` y los mocks desde `src/lib/demo/dataset.ts` |
 | `npx tsx scripts/gen-tokens.ts` | Regenera `src/app/tokens.css` y mide contraste (falla si un par no llega) |
 
@@ -109,7 +133,7 @@ En iPhone/iPad el push solo funciona con la app agregada a la pantalla de inicio
 supabase/migrations/   esquema, lógica (RPCs, triggers de recálculo, auditoría) y RLS
 supabase/seed.sql      generado: 3 torneos, equipos, partidos, 9 usuarios, 4 grupos, Leo admin
 src/lib/domain/        reglas puras + tests (puntos, cierre, desempates, permisos, invitaciones)
-src/lib/sync/          cliente API-Football, mapeo, planificador de requests, runner, mocks
+src/lib/sync/          clientes Highlightly, ESPN (respaldo) y API-Football, mapeo, planificador de requests, runner, mocks
 src/lib/push/          qué avisar en cada corrida (puro + tests), envío Web Push, stores
 src/lib/data/          acceso a datos: Supabase (RLS) o demo en memoria, misma interfaz
 src/app/               pantallas (App Router), server actions, /api/sync, manifest PWA
@@ -137,6 +161,6 @@ Cosas que el spec no cerraba y resolví así (cambiables):
 ## Pendiente
 
 - Probar el push en un teléfono real (Android y iPhone instalado). Se verificó el envío del servidor contra un servicio de push falso (VAPID, cifrado aes128gcm, 410 borra la suscripción) y el service worker en el navegador, pero el navegador de prueba bloquea las notificaciones.
-- **API-Football: el plan gratis no alcanza.** Probado el 9 dic 2026 con una key Free: los IDs del spec son correctos (13 Libertadores, 11 Sudamericana, 268 Uruguay), pero el plan gratis solo da acceso a las temporadas 2022–2024 ("Free plans do not have access to this season"). La temporada 2027 todavía no existe en la API (aparece cerca de febrero). Para datos reales: plan Pro (USD 19/mes, se puede pagar solo en temporada) o carga manual desde Admin.
+- Temporada 2027: ni Highlightly ni ESPN la publicaron todavía (probado el 9 dic 2026). Cuando aparezca, alcanza con tocar *Actualizar*.
 - Correr `supabase start` + el flujo completo de Google OAuth en una máquina con Docker: el SQL se validó con `npm run db:check` (Postgres con un stub de `auth`), no contra el stack completo de Supabase.
 - Deploy (Vercel + Supabase cloud): pasos en [`docs/DEPLOY.md`](docs/DEPLOY.md).

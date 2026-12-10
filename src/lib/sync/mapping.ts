@@ -1,4 +1,4 @@
-import type { MatchStatus } from "@/lib/domain/types";
+import type { MatchStatus, TournamentStatus } from "@/lib/domain/types";
 import type { ApiFixture } from "./types";
 
 const LIVE = new Set(["1H", "HT", "2H", "ET", "BT", "P", "SUSP", "INT", "LIVE"]);
@@ -31,7 +31,10 @@ export function goalsAt90(f: ApiFixture): { home: number | null; away: number | 
 export interface MappedFixture {
   apiFixtureId: number;
   apiRound: string;
-  kickoffAt: string; // ISO UTC
+  /** ISO UTC. Null = hora sin confirmar: no se puede pronosticar hasta que esté. */
+  kickoffAt: string | null;
+  /** Fecha aproximada que dio la fuente, para ordenar. */
+  date: string;
   status: MatchStatus;
   homeGoals90: number | null;
   awayGoals90: number | null;
@@ -42,11 +45,14 @@ export interface MappedFixture {
 
 export function mapApiFixture(f: ApiFixture): MappedFixture {
   const g = goalsAt90(f);
+  const status = mapApiStatus(f.fixture.status.short);
+  const date = new Date(f.fixture.date).toISOString();
   return {
     apiFixtureId: f.fixture.id,
     apiRound: f.league.round,
-    kickoffAt: new Date(f.fixture.date).toISOString(),
-    status: mapApiStatus(f.fixture.status.short),
+    kickoffAt: f.fixture.timeTbc && status === "scheduled" ? null : date,
+    date,
+    status,
     homeGoals90: g.home,
     awayGoals90: g.away,
     homeApiTeamId: f.teams.home?.id ?? null,
@@ -79,6 +85,7 @@ export function phaseOrder(name: string): number {
   const fixed: Record<string, number> = {
     "Fase previa 1": 1, "Fase previa 2": 2, "Fase previa 3": 3, "Fase de grupos": 10, Playoffs: 20,
     Dieciseisavos: 25, Octavos: 30, Cuartos: 40, Semis: 50, Final: 60,
+    "Final del Intermedio": 290, "Semifinal del campeonato": 400, "Final del campeonato": 410,
   };
   if (name in fixed) return fixed[name];
   const m = name.match(/(Apertura|Intermedio|Clausura)?(?: · )?Fecha (\d+)/);
@@ -93,7 +100,7 @@ export function phaseOrder(name: string): number {
  * En eliminatorias la API no dice ida/vuelta: el primer partido de un mismo cruce es la ida.
  * Devuelve apiFixtureId → "Ida" | "Vuelta" (solo para cruces con dos partidos).
  */
-export function inferLegs(fixtures: Pick<MappedFixture, "apiFixtureId" | "apiRound" | "kickoffAt" | "homeApiTeamId" | "awayApiTeamId">[]): Map<number, "Ida" | "Vuelta"> {
+export function inferLegs(fixtures: Pick<MappedFixture, "apiFixtureId" | "apiRound" | "date" | "homeApiTeamId" | "awayApiTeamId">[]): Map<number, "Ida" | "Vuelta"> {
   const out = new Map<number, "Ida" | "Vuelta">();
   const ties = new Map<string, typeof fixtures>();
   for (const f of fixtures) {
@@ -104,11 +111,18 @@ export function inferLegs(fixtures: Pick<MappedFixture, "apiFixtureId" | "apiRou
   }
   for (const list of ties.values()) {
     if (list.length !== 2) continue;
-    const [a, b] = [...list].sort((x, y) => Date.parse(x.kickoffAt) - Date.parse(y.kickoffAt));
+    const [a, b] = [...list].sort((x, y) => Date.parse(x.date) - Date.parse(y.date));
     out.set(a.apiFixtureId, "Ida");
     out.set(b.apiFixtureId, "Vuelta");
   }
   return out;
+}
+
+/** Estado del torneo según su fixture. "Terminado" recién cuando se jugó la final: antes pueden faltar cruces por publicar. */
+export function tournamentStatusFrom(fixtures: Pick<MappedFixture, "apiRound" | "status">[]): TournamentStatus {
+  const finals = fixtures.filter((f) => ["Final", "Final del campeonato"].includes(phaseNameFromRound(f.apiRound)));
+  if (finals.length && finals.every((f) => f.status === "finished")) return "finished";
+  return fixtures.some((f) => f.status === "live" || f.status === "finished") ? "live" : "upcoming";
 }
 
 // ─── Merge con lo que ya hay en la base ──────────────────────────────────
@@ -126,7 +140,7 @@ export interface StoredMatch {
 
 export interface MatchPatch {
   status?: MatchStatus;
-  kickoff_at?: string;
+  kickoff_at?: string | null;
   home_goals_90?: number | null;
   away_goals_90?: number | null;
   home_team_id?: string | null;
@@ -149,7 +163,8 @@ export function mergeMatch(
   if (stored.manualOverride) return { kind: "skip", reason: "manual_override" };
   const patch: MatchPatch = {};
   if (incoming.status !== stored.status) patch.status = incoming.status;
-  if (!stored.kickoffAt || Date.parse(stored.kickoffAt) !== Date.parse(incoming.kickoffAt)) patch.kickoff_at = incoming.kickoffAt;
+  const ms = (d: string | null) => (d ? Date.parse(d) : null);
+  if (ms(stored.kickoffAt) !== ms(incoming.kickoffAt)) patch.kickoff_at = incoming.kickoffAt;
   if (incoming.homeGoals90 !== stored.homeGoals90) patch.home_goals_90 = incoming.homeGoals90;
   if (incoming.awayGoals90 !== stored.awayGoals90) patch.away_goals_90 = incoming.awayGoals90;
   const home = teamIdByApiId(incoming.homeApiTeamId);

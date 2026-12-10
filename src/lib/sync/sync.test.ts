@@ -58,9 +58,9 @@ describe("mapeo de API-Football", () => {
   });
   it("deduce ida y vuelta", () => {
     const legs = inferLegs([
-      { apiFixtureId: 2, apiRound: "Round of 16", kickoffAt: "2027-05-20T00:00:00Z", homeApiTeamId: 20, awayApiTeamId: 10 },
-      { apiFixtureId: 1, apiRound: "Round of 16", kickoffAt: "2027-05-13T00:00:00Z", homeApiTeamId: 10, awayApiTeamId: 20 },
-      { apiFixtureId: 3, apiRound: "Final", kickoffAt: "2027-11-27T00:00:00Z", homeApiTeamId: 10, awayApiTeamId: 30 },
+      { apiFixtureId: 2, apiRound: "Round of 16", date: "2027-05-20T00:00:00Z", homeApiTeamId: 20, awayApiTeamId: 10 },
+      { apiFixtureId: 1, apiRound: "Round of 16", date: "2027-05-13T00:00:00Z", homeApiTeamId: 10, awayApiTeamId: 20 },
+      { apiFixtureId: 3, apiRound: "Final", date: "2027-11-27T00:00:00Z", homeApiTeamId: 10, awayApiTeamId: 30 },
     ]);
     expect(legs.get(1)).toBe("Ida");
     expect(legs.get(2)).toBe("Vuelta");

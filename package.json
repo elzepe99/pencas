@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "next dev",
     "dev:demo": "cross-env PENCA_DEMO=1 next dev",
+    "dev:demo:espn": "cross-env PENCA_DEMO=1 FOOTBALL_PROVIDER=espn next dev",
+    "dev:demo:real": "cross-env PENCA_DEMO=1 FOOTBALL_PROVIDER=highlightly next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",

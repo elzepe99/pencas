@@ -12,6 +12,8 @@ export interface ApiFixture {
     id: number;
     date: string; // ISO con offset
     timestamp?: number;
+    /** La fuente avisó que la hora no está confirmada (o se deduce). */
+    timeTbc?: boolean;
     status: { long?: string; short: string; elapsed?: number | null };
   };
   league: { id: number; season: number; round: string; name?: string };

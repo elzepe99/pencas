@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft, EyeOff } from "lucide-react";
 import { getRepo } from "@/lib/data";
-import { arePredictionsPublic } from "@/lib/domain/lock";
+import { arePredictionsPublic, isAwaitingResult } from "@/lib/domain/lock";
 import { outcomeOf } from "@/lib/domain/scoring";
 import { formatDayHeading, formatTime } from "@/lib/format";
 import { TeamBadge } from "@/components/TeamBadge";
@@ -19,6 +19,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
   const { match: m, tournament: t, phaseName } = data;
   const preds = await repo.getMatchPredictions(id);
   const isPublic = arePredictionsPublic({ kickoffAt: m.kickoffAt, status: m.status }, new Date());
+  const awaiting = isAwaitingResult({ kickoffAt: m.kickoffAt, status: m.status, hasResult: !!m.result }, new Date());
   const label = (o: ReturnType<typeof outcomeOf>) => (o === "exact" ? <span className="tag tag-success">Exacto</span> : o === "outcome" ? <span className="tag tag-accent">Ganador</span> : o === "miss" ? <span className="tag">Sin acierto</span> : null);
 
   return (
@@ -46,7 +47,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
           <span className="score-cell" style={{ inlineSize: "4rem", blockSize: "4.5rem", fontSize: "3rem" }}>{m.result?.away ?? "–"}</span>
         </div>
         <p className="t-label" style={{ textAlign: "center", marginBlockStart: "var(--space-3)" }}>
-          {m.status === "live" ? `En vivo${m.elapsed ? ` · ${m.elapsed}'` : ""}` : m.status === "finished" ? "Final · resultado a los 90'" : m.status === "postponed" ? "Postergado" : "Por jugar"}
+          {awaiting ? "Falta el resultado" : m.status === "live" ? `En vivo${m.elapsed ? ` · ${m.elapsed}'` : ""}` : m.status === "finished" ? "Final · resultado a los 90'" : m.status === "postponed" ? "Postergado" : m.status === "cancelled" ? "Suspendido" : isPublic ? "Ya empezó" : "Por jugar"}
         </p>
       </section>
 

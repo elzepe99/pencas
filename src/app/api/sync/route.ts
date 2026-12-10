@@ -8,7 +8,7 @@ import { createSupabasePushStore } from "@/lib/push/supabaseStore";
 import { notifyIfConfigured } from "@/lib/push/webpush";
 import { createSupabaseAdmin } from "@/lib/supabase/server";
 
-// Sync con API-Football + avisos push, para un cron externo (cada 5 min):
+// Sync (con Highlightly o ESPN no pide nada: la dispara el admin) + avisos push, para un cron externo (cada 5 min):
 //   curl -X POST -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/sync
 // Opcional: ?tournament=<uuid> fuerza el refresco del fixture de ese torneo.
 export const dynamic = "force-dynamic";

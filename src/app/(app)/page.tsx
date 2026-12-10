@@ -3,12 +3,15 @@ import type { CSSProperties } from "react";
 import { ChevronRight, Lock, Trophy, UsersRound } from "lucide-react";
 import { getRepo } from "@/lib/data";
 import { requireMe } from "@/lib/auth";
-import { areSpecialsOpen, isPredictionOpen, timeLeftLabel } from "@/lib/domain/lock";
-import { pickTournament, shortName } from "@/lib/tournaments";
+import { areSpecialsOpen, isAwaitingResult, isPredictionOpen, timeLeftLabel } from "@/lib/domain/lock";
+import { labelIn, pickTournament } from "@/lib/tournaments";
 import { plural } from "@/lib/format";
 import { TournamentSwitcher } from "@/components/TournamentSwitcher";
+import { UpdateStatus } from "@/components/UpdateStatus";
 import { PredictionBoard } from "@/components/PredictionBoard";
 import { GroupCard } from "@/components/GroupCard";
+
+export const maxDuration = 60; // el admin puede actualizar desde acá
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
   const me = await requireMe();
@@ -28,7 +31,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
   const [bundle, saved, special] = await Promise.all([repo.getTournamentBundle(t.id), repo.getMyPredictions(t.id), repo.getMySpecial(t.id)]);
   const now = new Date();
   const matches = bundle?.matches ?? [];
-  const live = matches.filter((m) => m.status === "live");
+  const live = matches.filter((m) => m.status === "live" && !isAwaitingResult({ kickoffAt: m.kickoffAt, status: m.status, hasResult: !!m.result }, now));
   const open = matches.filter((m) => isPredictionOpen({ kickoffAt: m.kickoffAt, status: m.status, homeTeamId: m.home?.id ?? null, awayTeamId: m.away?.id ?? null }, now));
   const missing = open.filter((m) => !saved[m.id]);
   const nextUp = (missing.length ? missing : open).slice(0, 3);
@@ -48,6 +51,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
         </div>
       </header>
       <TournamentSwitcher tournaments={tournaments} current={t.id} basePath="/" />
+      <UpdateStatus t={t} matches={matches} now={now} isAdmin={me.role === "admin"} />
 
       <section className="board" style={{ marginBlockStart: "var(--space-4)", "--accent-color": t.accent } as CSSProperties} aria-label="Resumen">
         <p className="t-label">{t.status === "upcoming" ? "Empieza pronto" : t.status === "finished" ? "Torneo terminado" : "Fase actual"}</p>
@@ -114,7 +118,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
 
       <section className="section" aria-labelledby="h-grupos">
         <div className="section-head t-label">
-          <h2 id="h-grupos">Mis grupos en {shortName(t)}</h2>
+          <h2 id="h-grupos">Mis grupos en {labelIn(t, tournaments)}</h2>
           <Link className="link-btn section-action" href="/grupos">Todos los grupos<ChevronRight size={16} aria-hidden="true" /></Link>
         </div>
         {myGroups.length === 0 ? (

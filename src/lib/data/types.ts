@@ -101,6 +101,7 @@ export interface AdminTournamentRow extends Tournament {
   matchCount: number;
   pendingResults: number;
   overrides: number;
+  groupCount: number;
   lastRun: SyncRunView | null;
   failingStreak: number;
 }
@@ -113,7 +114,7 @@ export interface AdminOverview {
   adminsCount: number;
   apiUsageToday: number;
   apiDailyLimit: number;
-  apiMode: "live" | "mock";
+  apiMode: "live" | "mock" | "espn" | "highlightly";
   recentRuns: (SyncRunView & { tournamentName: string | null })[];
 }
 

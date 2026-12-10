@@ -12,7 +12,7 @@ export function SyncButton({ tournamentId, label, hint }: { tournamentId?: strin
   return (
     <form action={action} className="stack gap-2">
       {tournamentId && <input type="hidden" name="tournamentId" value={tournamentId} />}
-      <SubmitButton className="btn btn-secondary" pendingLabel="Sincronizando…"><RefreshCw size={18} aria-hidden="true" />{label}</SubmitButton>
+      <SubmitButton className="btn btn-secondary" pendingLabel="Actualizando…"><RefreshCw size={18} aria-hidden="true" />{label}</SubmitButton>
       {hint && <p className="field-hint">{hint}</p>}
     </form>
   );

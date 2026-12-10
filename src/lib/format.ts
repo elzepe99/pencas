@@ -6,7 +6,7 @@ const dayKey = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).f
 
 export function formatTime(iso: string | null): string {
   if (!iso) return "A confirmar";
-  return new Intl.DateTimeFormat(LOCALE, { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
+  return new Intl.DateTimeFormat(LOCALE, { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
 }
 
 /** "Hoy", "Mañana", "Ayer" o "mar 14 oct". */

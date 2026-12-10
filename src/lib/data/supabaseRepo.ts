@@ -2,12 +2,13 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { resolveTopScorers } from "@/lib/domain/scorers";
 import { validateScoring } from "@/lib/domain/scoring";
-import { getFootballApi, isMockMode } from "@/lib/sync/client";
+import { getFootballApi, footballMode, isOnDemand } from "@/lib/sync/client";
 import { runSync } from "@/lib/sync/runner";
 import { createSupabaseSyncStore } from "@/lib/sync/supabaseStore";
 import { createSupabasePushStore } from "@/lib/push/supabaseStore";
 import { notifyIfConfigured } from "@/lib/push/webpush";
 import { apiDailyLimit } from "@/lib/env";
+import { isAwaitingResult } from "@/lib/domain/lock";
 import { createSupabaseAdmin, createSupabaseServer } from "@/lib/supabase/server";
 import { MATCH_COLS, TEAM_COLS, TOURNAMENT_COLS, byKickoff, toMatch, toTeam, toTournament } from "./mappers";
 import { RepoError, type Repo } from "./repo";
@@ -234,19 +235,30 @@ export async function createSupabaseRepo(): Promise<Repo> {
     async adminOverview(): Promise<AdminOverview> {
       await requireAdmin();
       const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Montevideo" }).format(new Date());
+      // Supabase devuelve hasta 1000 filas por consulta: con varias temporadas hay que paginar.
+      const allMatches = async () => {
+        const rows: any[] = [];
+        for (;;) {
+          const page = must(await db.from("matches").select("tournament_id, status, kickoff_at, home_goals_90, manual_override").order("id").range(rows.length, rows.length + 999)) as any[];
+          rows.push(...page);
+          if (page.length < 1000) return rows;
+        }
+      };
       const [ts, ms, runs, usage, users, admins] = await Promise.all([
         db.from("tournaments").select(TOURNAMENT_COLS).order("name"),
-        db.from("matches").select("tournament_id, status, kickoff_at, home_goals_90, manual_override"),
+        allMatches(),
         db.from("sync_runs").select("tournament_id, kind, status, started_at, changes, error").order("started_at", { ascending: false }).limit(40),
         db.from("api_usage").select("requests").eq("day", day).maybeSingle(),
         db.from("profiles").select("id", { count: "exact", head: true }),
         db.from("profiles").select("id", { count: "exact", head: true }).eq("role", "admin"),
       ]);
       const tRows = (must(ts) as any[]).map(toTournament);
-      const mRows = must(ms) as any[];
+      const mRows = ms;
+      // Con la service key: el admin global no ve por RLS los grupos ajenos.
+      const gRows = must(await createSupabaseAdmin().from("groups").select("tournament_id")) as any[];
       const rRows = must(runs) as any[];
-      const now = Date.now();
-      const late = (r: any) => r.kickoff_at && Date.parse(r.kickoff_at) + 150 * 60000 < now && (r.status === "scheduled" || r.status === "live" || (r.status === "finished" && r.home_goals_90 == null));
+      const now = new Date();
+      const late = (r: any) => isAwaitingResult({ kickoffAt: r.kickoff_at, status: r.status, hasResult: r.home_goals_90 != null }, now);
       return {
         tournaments: tRows.map((t) => {
           const mine = mRows.filter((r) => r.tournament_id === t.id);
@@ -254,7 +266,7 @@ export async function createSupabaseRepo(): Promise<Repo> {
           let streak = 0;
           for (const r of tr) { if (r.status === "error") streak++; else break; }
           return {
-            ...t, matchCount: mine.length, pendingResults: mine.filter(late).length, overrides: mine.filter((r) => r.manual_override).length,
+            ...t, matchCount: mine.length, pendingResults: mine.filter(late).length, overrides: mine.filter((r) => r.manual_override).length, groupCount: gRows.filter((g) => g.tournament_id === t.id).length,
             lastRun: tr[0] ? { kind: tr[0].kind, status: tr[0].status, startedAt: tr[0].started_at, changes: tr[0].changes, error: tr[0].error } : null,
             failingStreak: streak,
           };
@@ -262,8 +274,8 @@ export async function createSupabaseRepo(): Promise<Repo> {
         usersCount: users.count ?? 0,
         adminsCount: admins.count ?? 0,
         apiUsageToday: (usage.data as any)?.requests ?? 0,
-        apiDailyLimit: apiDailyLimit(),
-        apiMode: isMockMode() ? "mock" : "live",
+        apiDailyLimit: footballMode() === "highlightly" ? 100 : apiDailyLimit(),
+        apiMode: footballMode(),
         recentRuns: rRows.slice(0, 8).map((r) => ({
           kind: r.kind, status: r.status, startedAt: r.started_at, changes: r.changes, error: r.error,
           tournamentName: tRows.find((t) => t.id === r.tournament_id)?.name ?? null,
@@ -277,6 +289,7 @@ export async function createSupabaseRepo(): Promise<Repo> {
         id, name: input.name.trim(), season: input.season.trim(), kind: input.kind, source: input.source,
         api_league_id: input.source === "api" ? input.apiLeagueId : null, api_season: input.source === "api" ? input.apiSeason : null,
         has_champion: input.hasChampion, has_scorer: input.hasScorer, accent_color: input.accent,
+        auto_sync: !isOnDemand(footballMode()),
       }));
       return id;
     },
@@ -289,6 +302,13 @@ export async function createSupabaseRepo(): Promise<Repo> {
       if (patch.hasScorer !== undefined) row.has_scorer = patch.hasScorer;
       if (patch.scorerSuggestions !== undefined) row.scorer_suggestions = patch.scorerSuggestions;
       must(await db.from("tournaments").update(row).eq("id", id));
+    },
+    async deleteTournament(id) {
+      await requireAdmin();
+      const { count, error } = await createSupabaseAdmin().from("groups").select("id", { count: "exact", head: true }).eq("tournament_id", id);
+      if (error) throw new RepoError(error.message);
+      if (count) throw new RepoError("No se puede borrar: hay grupos jugando este torneo", "invalid");
+      must(await db.from("tournaments").delete().eq("id", id));
     },
     async addPhase(tournamentId, name) {
       await requireAdmin();
@@ -356,7 +376,9 @@ export async function createSupabaseRepo(): Promise<Repo> {
       await requireAdmin();
       const admin = createSupabaseAdmin();
       const store = createSupabaseSyncStore(admin);
-      const summary = await runSync({ store, api: getFootballApi(await store.anchor()), dailyLimit: apiDailyLimit(), force });
+      const api = getFootballApi(await store.anchor());
+      // Sin sync automática, "Actualizar todo" trae todos los torneos sin terminar.
+      const summary = await runSync({ store, api, dailyLimit: apiDailyLimit(), force: force ?? (isOnDemand(api.mode) ? {} : undefined) });
       summary.notifications = await notifyIfConfigured(createSupabasePushStore(admin));
       return summary;
     },

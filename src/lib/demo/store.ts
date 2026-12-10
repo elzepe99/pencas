@@ -144,9 +144,9 @@ export function createDemoSyncStore(db: DemoDb): SyncStore {
     async anchor() { return db.anchor; },
     async usageToday() { return 0; },
     async bumpUsage() { return 0; },
-    async planState() {
+    async planState(requestedId) {
       return {
-        tournaments: db.tournaments.filter((t) => t.status !== "finished").map((t) => ({ id: t.id, source: t.source, autoSync: t.autoSync, apiLeagueId: t.apiLeagueId, apiSeason: t.apiSeason, lastFixtureSyncAt: t.lastFixtureSyncAt })),
+        tournaments: db.tournaments.filter((t) => t.status !== "finished" || t.id === requestedId).map((t) => ({ id: t.id, source: t.source, autoSync: t.autoSync, apiLeagueId: t.apiLeagueId, apiSeason: t.apiSeason, lastFixtureSyncAt: t.lastFixtureSyncAt })),
         matches: db.matches.filter((m) => m.status === "scheduled" || m.status === "live").map((m) => ({ tournamentId: m.tournamentId, apiFixtureId: m.apiFixtureId, kickoffAt: m.kickoffAt, status: m.status, manualOverride: m.manualOverride })),
       };
     },
@@ -175,6 +175,13 @@ export function createDemoSyncStore(db: DemoDb): SyncStore {
         homeGoals90: m.home, awayGoals90: m.away, homeTeamId: m.homeTeamId, awayTeamId: m.awayTeamId,
       }));
     },
+    async knownMatches(tournamentId) {
+      const name = (id: string | null) => db.teams.find((t) => t.id === id)?.name ?? null;
+      return db.matches.filter((m) => m.tournamentId === tournamentId && m.apiFixtureId != null).map((m) => ({
+        id: m.id, apiFixtureId: m.apiFixtureId!, manualOverride: m.manualOverride, status: m.status, kickoffAt: m.kickoffAt,
+        home: m.home, away: m.away, homeName: name(m.homeTeamId), awayName: name(m.awayTeamId),
+      }));
+    },
     async updateMatch(id, patch) {
       const m = db.matches.find((x) => x.id === id);
       if (!m || m.manualOverride) return;
@@ -190,16 +197,17 @@ export function createDemoSyncStore(db: DemoDb): SyncStore {
       refreshStart(db, m.tournamentId);
       if (wasFinished || m.status === "finished") recalcTournament(db, m.tournamentId);
     },
-    async insertMatch(r) {
-      db.matches.push({
+    async insertMatches(rows) {
+      for (const r of rows) db.matches.push({
         id: crypto.randomUUID(), tournamentId: r.tournamentId, phaseId: r.phaseId, homeTeamId: r.homeTeamId, awayTeamId: r.awayTeamId, placeholder: null,
         leg: r.leg, kickoffAt: r.kickoffAt, status: r.status, home: r.homeGoals90, away: r.awayGoals90, elapsed: null, apiFixtureId: r.apiFixtureId, manualOverride: false,
       });
-      refreshStart(db, r.tournamentId);
+      for (const id of new Set(rows.map((r) => r.tournamentId))) refreshStart(db, id);
     },
-    async markFixtureSynced(tournamentId, at) {
+    async markFixtureSynced(tournamentId, at, status) {
       const t = db.tournaments.find((x) => x.id === tournamentId);
       if (t) t.lastFixtureSyncAt = at.toISOString();
+      if (t && status) t.status = status;
     },
     async logRun(run) {
       db.runs.unshift({ tournamentId: run.tournamentId, kind: run.kind, status: run.status, startedAt: run.startedAt.toISOString(), changes: run.changes, error: run.error ?? null });

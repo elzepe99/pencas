@@ -32,6 +32,15 @@ export function arePredictionsPublic(m: Pick<LockableMatch, "kickoffAt" | "statu
   return now.getTime() >= toMs(m.kickoffAt);
 }
 
+/** Un partido dura unas 2 h con entretiempo y descuento; pasado esto ya debería haber resultado. */
+const EXPECTED_END_MS = 150 * 60 * 1000;
+
+/** Ya debería haber terminado y no tenemos el resultado (los datos se actualizan a pedido, no en vivo). */
+export function isAwaitingResult(m: Pick<LockableMatch, "kickoffAt" | "status"> & { hasResult: boolean }, now: Date): boolean {
+  if (!m.kickoffAt || toMs(m.kickoffAt) + EXPECTED_END_MS >= now.getTime()) return false;
+  return m.status === "scheduled" || m.status === "live" || (m.status === "finished" && !m.hasResult);
+}
+
 /** Etiqueta corta del tiempo que falta para el cierre ("2 h 15 min", "3 días"). */
 export function timeLeftLabel(kickoffAt: string | Date, now: Date): string {
   const ms = toMs(kickoffAt) - now.getTime();

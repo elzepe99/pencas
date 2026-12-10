@@ -2,15 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { CalendarClock } from "lucide-react";
+import { requireMe } from "@/lib/auth";
 import { getRepo } from "@/lib/data";
 import { isPredictionOpen } from "@/lib/domain/lock";
 import { pickTournament } from "@/lib/tournaments";
 import { TournamentSwitcher } from "@/components/TournamentSwitcher";
+import { ScrollNav } from "@/components/ScrollNav";
+import { UpdateStatus } from "@/components/UpdateStatus";
 import { PredictionBoard } from "@/components/PredictionBoard";
 
 export const metadata: Metadata = { title: "Partidos" };
 
+export const maxDuration = 60; // el admin puede actualizar desde acá
+
 export default async function Partidos({ searchParams }: { searchParams: Promise<{ t?: string; fase?: string }> }) {
+  const me = await requireMe();
   const sp = await searchParams;
   const repo = await getRepo();
   const [tournaments, groups] = await Promise.all([repo.listTournaments(), repo.listMyGroups()]);
@@ -32,19 +38,20 @@ export default async function Partidos({ searchParams }: { searchParams: Promise
         </div>
       </header>
       <TournamentSwitcher tournaments={tournaments} current={t.id} basePath="/partidos" />
-      <nav className="tabs" aria-label="Fase" style={{ marginBlock: "var(--space-4) var(--space-5)", "--accent-color": t.accent } as CSSProperties}>
+      <UpdateStatus t={t} matches={bundle?.matches ?? []} now={now} isAdmin={me.role === "admin"} />
+      <ScrollNav className="tabs" label="Fase" active={phaseId} style={{ marginBlock: "var(--space-4) var(--space-5)", "--accent-color": t.accent } as CSSProperties}>
         {phases.map((p) => (
           <Link key={p.id} href={`/partidos?t=${t.id}&fase=${p.id}`} className="tab" aria-current={p.id === phaseId ? "page" : undefined}>
             {p.name}
             {p.id === active?.phaseId && <span className="sr-only"> (fase actual)</span>}
           </Link>
         ))}
-      </nav>
+      </ScrollNav>
       {list.length === 0 ? (
         <div className="empty">
           <CalendarClock size={28} aria-hidden="true" />
           <p className="t-heading">Todavía sin partidos</p>
-          <p className="t-body-sm t-secondary">Esta fase se completa sola cuando la API confirma los cruces.</p>
+          <p className="t-body-sm t-secondary">Los vas a ver acá cuando se publiquen los partidos.</p>
         </div>
       ) : (
         <PredictionBoard matches={list} saved={saved} now={now.toISOString()} />

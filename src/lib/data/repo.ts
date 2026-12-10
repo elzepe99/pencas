@@ -46,6 +46,8 @@ export interface Repo {
   adminOverview(): Promise<AdminOverview>;
   createTournament(input: NewTournamentInput): Promise<string>;
   updateTournament(tournamentId: string, patch: Partial<Pick<Tournament, "autoSync" | "status" | "hasChampion" | "hasScorer" | "scorerSuggestions">>): Promise<void>;
+  /** Borra el torneo con sus partidos y pronósticos. Falla si hay grupos que lo juegan. */
+  deleteTournament(tournamentId: string): Promise<void>;
   addPhase(tournamentId: string, name: string): Promise<void>;
   editMatch(matchId: string, edit: MatchEdit): Promise<void>;
   addMatch(input: NewMatchInput): Promise<void>;

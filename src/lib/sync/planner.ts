@@ -55,7 +55,8 @@ export function planSync(args: {
   matches: PlanMatch[];
   usedToday: number;
   dailyLimit: number;
-  force?: { tournamentId: string };
+  /** Pedido del admin: un torneo, o todos si no se indica cuál. */
+  force?: { tournamentId?: string };
 }): Plan {
   const { now, tournaments, matches } = args;
   let budget = remainingBudget(args.usedToday, args.dailyLimit);
@@ -73,7 +74,7 @@ export function planSync(args: {
   }
 
   for (const t of apiTournaments) {
-    const forced = args.force?.tournamentId === t.id;
+    const forced = !!args.force && (!args.force.tournamentId || args.force.tournamentId === t.id);
     if (!forced) {
       if (!t.autoSync) continue;
       if (liveTournaments.has(t.id)) { plan.skipped.push({ reason: "not_due", detail: `${t.id}: hay partidos en vivo` }); continue; }

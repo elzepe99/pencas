@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Plus, UsersRound } from "lucide-react";
 import { getRepo } from "@/lib/data";
 import { GroupCard } from "@/components/GroupCard";
-import { shortName, statusLabel } from "@/lib/tournaments";
+import { labelIn, statusLabel } from "@/lib/tournaments";
 import { JoinForm } from "./JoinForm";
 
 export const metadata: Metadata = { title: "Grupos" };
@@ -35,7 +35,7 @@ export default async function Grupos({ searchParams }: { searchParams: Promise<{
       ) : byT.map(({ t, list }) => (
         <section key={t.id} className="section" aria-labelledby={`h-${t.id}`}>
           <div className="section-head t-label">
-            <h2 id={`h-${t.id}`}>{shortName(t)}</h2> <span className="tag section-action">{statusLabel[t.status]}</span>
+            <h2 id={`h-${t.id}`}>{labelIn(t, tournaments)}</h2> <span className="tag section-action">{statusLabel[t.status]}</span>
           </div>
           <div className="list-gap">{list.map((g) => <GroupCard key={g.id} g={g} accent={t.accent} />)}</div>
         </section>

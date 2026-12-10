@@ -21,8 +21,9 @@ export function createSupabaseSyncStore(db: SupabaseClient): SyncStore {
     async bumpUsage(n) {
       return must(await db.rpc("bump_api_usage", { p_count: n })) as number;
     },
-    async planState() {
-      const tournaments = must(await db.from("tournaments").select("id, source, auto_sync, api_league_id, api_season, last_fixture_sync_at, status").neq("status", "finished")) as {
+    async planState(requestedId) {
+      const base = db.from("tournaments").select("id, source, auto_sync, api_league_id, api_season, last_fixture_sync_at, status");
+      const tournaments = must(await (requestedId && /^[0-9a-f-]{36}$/i.test(requestedId) ? base.or(`status.neq.finished,id.eq.${requestedId}`) : base.neq("status", "finished"))) as {
         id: string; source: "api" | "manual"; auto_sync: boolean; api_league_id: number | null; api_season: number | null; last_fixture_sync_at: string | null;
       }[];
       const ids = tournaments.map((t) => t.id);
@@ -71,18 +72,30 @@ export function createSupabaseSyncStore(db: SupabaseClient): SyncStore {
         homeGoals90: r.home_goals_90, awayGoals90: r.away_goals_90, homeTeamId: r.home_team_id, awayTeamId: r.away_team_id,
       }));
     },
+    async knownMatches(tournamentId) {
+      const rows = must(await db.from("matches")
+        .select("id, api_fixture_id, manual_override, status, kickoff_at, home_goals_90, away_goals_90, home:teams!matches_home_team_id_fkey(name), away:teams!matches_away_team_id_fkey(name)")
+        .eq("tournament_id", tournamentId).not("api_fixture_id", "is", null)) as unknown as {
+        id: string; api_fixture_id: number; manual_override: boolean; status: "scheduled"; kickoff_at: string | null;
+        home_goals_90: number | null; away_goals_90: number | null; home: { name: string } | null; away: { name: string } | null;
+      }[];
+      return rows.map((r) => ({
+        id: r.id, apiFixtureId: Number(r.api_fixture_id), manualOverride: r.manual_override, status: r.status, kickoffAt: r.kickoff_at,
+        home: r.home_goals_90, away: r.away_goals_90, homeName: r.home?.name ?? null, awayName: r.away?.name ?? null,
+      }));
+    },
     async updateMatch(id, patch) {
       // Filtro extra por manual_override: aunque otra corrida lo haya marcado recién, no se pisa.
       must(await db.from("matches").update(patch).eq("id", id).eq("manual_override", false));
     },
-    async insertMatch(r) {
-      must(await db.from("matches").insert({
+    async insertMatches(rows) {
+      must(await db.from("matches").insert(rows.map((r) => ({
         tournament_id: r.tournamentId, phase_id: r.phaseId, home_team_id: r.homeTeamId, away_team_id: r.awayTeamId, leg: r.leg,
         kickoff_at: r.kickoffAt, status: r.status, home_goals_90: r.homeGoals90, away_goals_90: r.awayGoals90, api_fixture_id: r.apiFixtureId,
-      }));
+      }))));
     },
-    async markFixtureSynced(tournamentId, at) {
-      must(await db.from("tournaments").update({ last_fixture_sync_at: at.toISOString() }).eq("id", tournamentId));
+    async markFixtureSynced(tournamentId, at, status) {
+      must(await db.from("tournaments").update({ last_fixture_sync_at: at.toISOString(), ...(status ? { status } : {}) }).eq("id", tournamentId));
     },
     async logRun(run) {
       must(await db.from("sync_runs").insert({

@@ -265,7 +265,7 @@ export async function createTournamentAction(_: FormState, fd: FormData): Promis
   const errs: Record<string, string> = {};
   if (input.name.length < 2) errs.name = "Poné el nombre del torneo.";
   if (!input.season) errs.season = "Poné la temporada (por ejemplo 2027 o Apertura 2027).";
-  if (source === "api" && (!input.apiLeagueId || !input.apiSeason)) errs.apiLeagueId = "Elegí la competición y la temporada de API-Football.";
+  if (source === "api" && (!input.apiLeagueId || !input.apiSeason)) errs.apiLeagueId = "Elegí la competición y la temporada.";
   if (Object.keys(errs).length) return { fieldErrors: errs };
   const repo = await getRepo();
   let id: string;
@@ -277,6 +277,17 @@ export async function createTournamentAction(_: FormState, fd: FormData): Promis
   }
   revalidatePath("/", "layout");
   redirect(`/admin/torneos/${id}?creado=1`);
+}
+
+export async function deleteTournamentAction(fd: FormData) {
+  const id = String(fd.get("tournamentId"));
+  try {
+    await (await getRepo()).deleteTournament(id);
+  } catch {
+    redirect(`/admin/torneos/${id}?error=1`);
+  }
+  revalidatePath("/", "layout");
+  redirect("/admin?borrado=1");
 }
 
 export async function searchLeaguesAction(q: string) {
@@ -297,9 +308,9 @@ export async function syncNowAction(fd: FormData) {
 export async function syncNowFormAction(_: FormState, fd: FormData): Promise<FormState> {
   try {
     const r = await syncNowAction(fd);
-    if (r.errors.length) return { error: `La sync falló: ${r.errors[0]}` };
+    if (r.errors.length) return { error: `No se pudo actualizar: ${r.errors[0]}` };
     const mode = r.mode === "mock" ? " (modo mock)" : "";
-    return { ok: true, message: r.requests === 0 ? `No había nada para pedir${mode}. ${r.notes[0] ?? ""}`.trim() : `Sync lista${mode}: ${plural(r.changes, { one: "1 cambio", other: "# cambios" })}${r.skippedByOverride ? `, ${plural(r.skippedByOverride, { one: "1 partido cargado a mano sin tocar", other: "# partidos cargados a mano sin tocar" })}` : ""}.` };
+    return { ok: true, message: r.requests === 0 ? `No había nada para pedir${mode}. ${r.notes[0] ?? ""}`.trim() : `Listo${mode}: ${plural(r.changes, { one: "1 cambio", other: "# cambios" })}${r.skippedByOverride ? `, ${plural(r.skippedByOverride, { one: "1 partido cargado a mano sin tocar", other: "# partidos cargados a mano sin tocar" })}` : ""}.${r.notes.length ? ` ${[...new Set(r.notes)].join(" ")}` : ""}` };
   } catch (e) {
     return { error: errMsg(e) };
   }

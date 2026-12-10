@@ -176,4 +176,15 @@ do $$ begin
   exception when insufficient_privilege then raise notice 'ok · push: sin sesión no se puede suscribir';
   end;
 end $$;
+-- ─── Borrar un torneo ───
+select pg_temp.login('carlos');
+delete from public.tournaments where name = 'Copa Sudamericana';
+reset role;
+select pg_temp.ok(exists (select 1 from public.tournaments where name = 'Copa Sudamericana'), 'un jugador no puede borrar un torneo');
+select pg_temp.login('leo');
+delete from public.tournaments where name = 'Copa Sudamericana';
+reset role;
+select pg_temp.ok(not exists (select 1 from public.tournaments where name = 'Copa Sudamericana')
+  and not exists (select 1 from public.matches m left join public.tournaments t on t.id = m.tournament_id where t.id is null)
+  and exists (select 1 from public.matches), 'el admin borra un torneo con sus partidos y no toca los demás');
 \echo '✔ Todas las pruebas SQL pasaron'
