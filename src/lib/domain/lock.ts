@@ -19,7 +19,16 @@ export function isPredictionOpen(m: LockableMatch, now: Date): boolean {
   return now.getTime() < toMs(m.kickoffAt);
 }
 
-/** Los especiales (campeón y goleador) cierran al empezar el primer partido del torneo. */
+/** Las fases previas no cuentan para el cierre de campeón y goleador: todavía faltan casi todos los equipos. */
+export const isPreliminaryPhase = (name: string) => /^fase previa/i.test(name.trim());
+
+/** Cuándo cierran campeón y goleador, para completar "Cierra …". */
+export const specialsCloseLabel = (phases: { name: string }[]) => (phases.some((p) => isPreliminaryPhase(p.name)) ? "al empezar la fase de grupos" : "con el primer partido");
+
+/**
+ * Los especiales (campeón y goleador) cierran al empezar el torneo, sin contar las fases previas.
+ * Null = todavía no se sabe cuándo empieza.
+ */
 export function areSpecialsOpen(firstKickoff: string | Date | null, now: Date): boolean {
   if (!firstKickoff) return true;
   return now.getTime() < toMs(firstKickoff);

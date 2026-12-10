@@ -9,6 +9,7 @@ import { consumePendingInvite, ensureBootstrapAdmin, loginRateLimited } from "@/
 import { parseInviteInput } from "@/lib/domain/invite";
 import { isDemoMode, usernameToEmail } from "@/lib/env";
 import { fromLocalInput, plural } from "@/lib/format";
+import { createUsernameAccount } from "@/lib/signup";
 
 export type FormState = { ok?: boolean; error?: string; fieldErrors?: Record<string, string>; message?: string } | null;
 
@@ -218,18 +219,16 @@ export async function passwordLoginAction(_: FormState, fd: FormData): Promise<F
   if (isDemoMode()) return { error: "En el modo demo entrás directo como Leo: usá «Entrar al demo»." };
   if (loginRateLimited(username)) return { error: "Demasiados intentos. Esperá 10 minutos y probá de nuevo." };
 
-  const { createSupabaseServer } = await import("@/lib/supabase/server");
+  const { createSupabaseServer, createSupabaseAdmin } = await import("@/lib/supabase/server");
   const sb = await createSupabaseServer();
   const email = usernameToEmail(username);
   if (mode === "signup") {
-    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name, username } } });
-    if (error) return { error: error.message.includes("already") ? "Ese usuario ya existe. Elegí otro o entrá con tu contraseña." : "No pudimos crear la cuenta. Probá de nuevo en un rato." };
-    if (data.user) await ensureBootstrapAdmin(data.user.id, data.user.email);
-  } else {
-    const { data, error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) return { error: "Usuario o contraseña incorrectos." };
-    await ensureBootstrapAdmin(data.user.id, data.user.email);
+    const created = await createUsernameAccount(createSupabaseAdmin(), { username, password, name });
+    if (created.error) return { error: created.error };
   }
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) return { error: mode === "signup" ? "Tu cuenta quedó creada, pero no pudimos entrar. Tocá «Ya tengo cuenta: entrar»." : "Usuario o contraseña incorrectos." };
+  await ensureBootstrapAdmin(data.user.id, data.user.email);
   const next = await consumePendingInvite();
   redirect(next ?? "/");
 }

@@ -6,7 +6,7 @@ const NOW = new Date("2027-04-10T20:00:00Z");
 const at = (min: number) => new Date(NOW.getTime() + min * 60_000).toISOString();
 
 const match = (id: string, over: Partial<PlanMatchInput> = {}): PlanMatchInput => ({
-  id, tournamentId: "lib", kickoffAt: at(30), status: "scheduled", home: null, away: null, homeName: "Nacional", awayName: "Peñarol", ...over,
+  id, tournamentId: "lib", kickoffAt: at(30), status: "scheduled", home: null, away: null, resultAt: null, homeName: "Nacional", awayName: "Peñarol", ...over,
 });
 
 function input(over: Partial<PlanInput> = {}): PlanInput {
@@ -66,7 +66,7 @@ describe("aviso antes del cierre", () => {
 });
 
 describe("aviso de resultado", () => {
-  const fin = (id: string, over: Partial<PlanMatchInput> = {}) => match(id, { status: "finished", kickoffAt: at(-120), home: 2, away: 1, ...over });
+  const fin = (id: string, over: Partial<PlanMatchInput> = {}) => match(id, { status: "finished", kickoffAt: at(-120), home: 2, away: 1, resultAt: at(-5), ...over });
 
   it("dice si el pronóstico fue exacto, ganador o nada", () => {
     const msgs = planNotifications(input({
@@ -84,9 +84,13 @@ describe("aviso de resultado", () => {
   });
 
   it("no avisa resultados viejos ni ya avisados", () => {
-    expect(planNotifications(input({ matches: [fin("viejo", { kickoffAt: at(-6 * 60 - 1) })] }))).toEqual([]);
+    expect(planNotifications(input({ matches: [fin("cargado-hace-mucho", { resultAt: at(-6 * 60 - 1) }), fin("sin-dato", { resultAt: null }), fin("importado", { kickoffAt: at(-7 * 24 * 60 - 1) })] }))).toEqual([]);
     expect(planNotifications(input({ matches: [fin("m1")], sent: new Set([sentKey("u1", "result", "m1")]) }))).toEqual([]);
     expect(planNotifications(input({ matches: [fin("m1")], users: [{ id: "u1", notifyBeforeClose: true, notifyResults: false }] }))).toEqual([]);
+  });
+
+  it("avisa aunque el admin actualice al día siguiente", () => {
+    expect(planNotifications(input({ matches: [fin("ayer", { kickoffAt: at(-26 * 60) })] }))).toHaveLength(1);
   });
 
   it("con muchos resultados juntos manda un solo resumen", () => {

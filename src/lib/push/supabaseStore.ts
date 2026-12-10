@@ -12,7 +12,7 @@ export function createSupabasePushStore(db: SupabaseClient): PushStore {
     return r.data as T;
   };
   return {
-    async loadState({ from, to }) {
+    async loadState({ from, to, resultSince }) {
       const subsRows = must(await db.from("push_subscriptions").select("user_id, endpoint, p256dh, auth")) as { user_id: string; endpoint: string; p256dh: string; auth: string }[];
       const subscriptions = new Map<string, PushSubscriptionRecord[]>();
       for (const s of subsRows) {
@@ -28,11 +28,11 @@ export function createSupabasePushStore(db: SupabaseClient): PushStore {
         db.from("profiles").select("id, notify_before_close, notify_results").in("id", userIds),
         db.from("memberships").select("user_id, group:groups(tournament_id)").in("user_id", userIds),
         db.from("matches")
-          .select("id, tournament_id, kickoff_at, status, home_goals_90, away_goals_90, home:teams!matches_home_team_id_fkey(name), away:teams!matches_away_team_id_fkey(name)")
-          .in("status", ["scheduled", "finished"]).gte("kickoff_at", from.toISOString()).lte("kickoff_at", to.toISOString()),
+          .select("id, tournament_id, kickoff_at, status, home_goals_90, away_goals_90, result_at, home:teams!matches_home_team_id_fkey(name), away:teams!matches_away_team_id_fkey(name)")
+          .or(`status.eq.scheduled,and(status.eq.finished,result_at.gte."${resultSince.toISOString()}")`).gte("kickoff_at", from.toISOString()).lte("kickoff_at", to.toISOString()),
       ]);
       const matches: PlanMatchInput[] = (must(matchRows) as any[]).map((m) => ({
-        id: m.id, tournamentId: m.tournament_id, kickoffAt: m.kickoff_at, status: m.status, home: m.home_goals_90, away: m.away_goals_90,
+        id: m.id, tournamentId: m.tournament_id, kickoffAt: m.kickoff_at, status: m.status, home: m.home_goals_90, away: m.away_goals_90, resultAt: m.result_at,
         homeName: m.home?.name ?? null, awayName: m.away?.name ?? null,
       }));
       if (!matches.length) return { ...empty, users: [] };

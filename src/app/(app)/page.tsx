@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import { ChevronRight, Lock, Trophy, UsersRound } from "lucide-react";
 import { getRepo } from "@/lib/data";
 import { requireMe } from "@/lib/auth";
-import { areSpecialsOpen, isAwaitingResult, isPredictionOpen, timeLeftLabel } from "@/lib/domain/lock";
+import { areSpecialsOpen, isAwaitingResult, isPredictionOpen, specialsCloseLabel, timeLeftLabel } from "@/lib/domain/lock";
 import { labelIn, pickTournament } from "@/lib/tournaments";
 import { plural } from "@/lib/format";
 import { TournamentSwitcher } from "@/components/TournamentSwitcher";
@@ -108,7 +108,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
                 {special?.championTeamId || special?.scorerName ? `${champion?.name ?? "Sin campeón"} · ${special?.scorerName ?? "sin goleador"}` : specialsOpen ? "Todavía no elegiste" : "No elegiste a tiempo"}
               </span>
               <span className="t-caption t-secondary">
-                {specialsOpen ? (t.startsAt ? `Cierra en ${timeLeftLabel(t.startsAt, now)}, con el primer partido` : "Cierra con el primer partido") : "Cerró al empezar el torneo · se suma al final"}
+                {specialsOpen ? (t.startsAt ? `Cierra en ${timeLeftLabel(t.startsAt, now)}, ${specialsCloseLabel(bundle?.phases ?? [])}` : `Cierra ${specialsCloseLabel(bundle?.phases ?? [])}`) : "Cerró al empezar el torneo · se suma al final"}
               </span>
             </span>
             <ChevronRight size={20} aria-hidden="true" className="t-secondary" />

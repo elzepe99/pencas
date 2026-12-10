@@ -1,4 +1,4 @@
-import { planNotifications, BEFORE_CLOSE_WINDOW_MIN, RESULT_WINDOW_MIN, type NotificationKind, type PlanInput, type PushPayload } from "./plan";
+import { planNotifications, BEFORE_CLOSE_WINDOW_MIN, RESULT_MAX_AGE_MIN, RESULT_WINDOW_MIN, type NotificationKind, type PlanInput, type PushPayload } from "./plan";
 
 export interface PushSubscriptionRecord {
   endpoint: string;
@@ -12,8 +12,8 @@ export type PushSender = (sub: PushSubscriptionRecord, payload: PushPayload) => 
 
 /** Lo que el envío de avisos necesita de la base (Supabase con service role, o el demo en memoria). */
 export interface PushStore {
-  /** Estado para planear: partidos entre `from` y `to` (por kickoff) y usuarios con suscripción. */
-  loadState(range: { from: Date; to: Date }): Promise<Omit<PlanInput, "now"> & { subscriptions: Map<string, PushSubscriptionRecord[]> }>;
+  /** Estado para planear: partidos entre `from` y `to` (por kickoff), los terminados solo si el resultado se cargó desde `resultSince`, y usuarios con suscripción. */
+  loadState(range: { from: Date; to: Date; resultSince: Date }): Promise<Omit<PlanInput, "now"> & { subscriptions: Map<string, PushSubscriptionRecord[]> }>;
   markSent(marks: { userId: string; kind: NotificationKind; matchId: string }[]): Promise<void>;
   removeSubscription(endpoint: string): Promise<void>;
 }
@@ -28,7 +28,8 @@ export interface NotifySummary {
 export async function runNotifications(opts: { store: PushStore; send: PushSender; now?: Date }): Promise<NotifySummary> {
   const now = opts.now ?? new Date();
   const state = await opts.store.loadState({
-    from: new Date(now.getTime() - RESULT_WINDOW_MIN * 60_000),
+    from: new Date(now.getTime() - RESULT_MAX_AGE_MIN * 60_000),
+    resultSince: new Date(now.getTime() - RESULT_WINDOW_MIN * 60_000),
     to: new Date(now.getTime() + BEFORE_CLOSE_WINDOW_MIN * 60_000),
   });
   const messages = planNotifications({ ...state, now });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { areSpecialsOpen, arePredictionsPublic, isClosingSoon, isPredictionOpen, timeLeftLabel } from "./lock";
+import { areSpecialsOpen, arePredictionsPublic, isClosingSoon, isPredictionOpen, specialsCloseLabel, timeLeftLabel } from "./lock";
 
 const base = { kickoffAt: "2027-03-10T22:00:00Z", status: "scheduled" as const, homeTeamId: "a", awayTeamId: "b" };
 
@@ -19,6 +19,10 @@ describe("cierre por kickoff", () => {
   });
   it("postergado o cancelado no se pronostica", () => {
     expect(isPredictionOpen({ ...base, status: "postponed" }, new Date("2027-03-01T00:00:00Z"))).toBe(false);
+  });
+  it("el cierre de especiales no cuenta las fases previas", () => {
+    expect(specialsCloseLabel([{ name: "Fase previa 1" }, { name: "Fase de grupos" }])).toBe("al empezar la fase de grupos");
+    expect(specialsCloseLabel([{ name: "Apertura · Fecha 1" }])).toBe("con el primer partido");
   });
   it("especiales cierran con el primer partido del torneo", () => {
     expect(areSpecialsOpen("2027-02-07T19:00:00Z", new Date("2027-02-07T18:59:00Z"))).toBe(true);

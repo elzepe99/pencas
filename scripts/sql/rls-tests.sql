@@ -37,6 +37,32 @@ select pg_temp.ok((
   from public.group_standings gs join public.groups g on g.id = gs.group_id join public.profiles p on p.id = gs.user_id
   where g.name = 'La familia' and p.username = 'leo'), 'puntos = exactos×5 + ganador×2 en La familia');
 
+-- ─── Cierre de campeón sin fases previas, y cuándo se cargó cada resultado ───
+do $$
+declare t uuid; previa uuid; grupos uuid; m uuid; k timestamptz := now() + interval '60 days'; r timestamptz;
+begin
+  insert into public.tournaments (name, season) values ('Copa de prueba', 'X') returning id into t;
+  insert into public.phases (tournament_id, name) values (t, 'Fase previa 1') returning id into previa;
+  insert into public.phases (tournament_id, name) values (t, 'Fase de grupos') returning id into grupos;
+  insert into public.matches (tournament_id, phase_id, kickoff_at) values (t, previa, now() - interval '1 day') returning id into m;
+  perform pg_temp.ok((select starts_at is null from public.tournaments where id = t) and public.specials_open(t), 'con la fase previa empezada, campeón sigue abierto');
+  insert into public.matches (tournament_id, phase_id, kickoff_at) values (t, grupos, k);
+  perform pg_temp.ok((select starts_at = k from public.tournaments where id = t), 'campeón cierra con el primer partido de grupos');
+  update public.matches set kickoff_at = now() - interval '1 minute' where tournament_id = t and phase_id = grupos;
+  perform pg_temp.ok(not public.specials_open(t), 'campeón cerrado al empezar los grupos');
+
+  perform pg_temp.ok((select result_at is null from public.matches where id = m), 'sin resultado no hay result_at');
+  update public.matches set status = 'finished', home_goals_90 = 1, away_goals_90 = 0 where id = m;
+  select result_at into r from public.matches where id = m;
+  perform pg_temp.ok(r is not null, 'al cargar el resultado se guarda cuándo');
+  alter table public.matches disable trigger matches_result_at;
+  update public.matches set result_at = now() - interval '2 days' where id = m;
+  alter table public.matches enable trigger matches_result_at;
+  update public.matches set home_goals_90 = 2 where id = m;
+  perform pg_temp.ok((select result_at < now() - interval '1 day' from public.matches where id = m), 'corregir un resultado no lo vuelve a avisar');
+  delete from public.tournaments where id = t;
+end $$;
+
 -- ─── Jugador común (Carlos) ───
 select pg_temp.login('carlos');
 select pg_temp.ok((select status from public.save_predictions(jsonb_build_array(jsonb_build_object('match_id', pg_temp.mid('PEÑ-FLA-Ida'), 'home', 2, 'away', 1)))) = 'saved', 'pronóstico antes del kickoff: guardado');

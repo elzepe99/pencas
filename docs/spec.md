@@ -34,7 +34,7 @@ Un pronóstico por usuario y partido, válido para todos sus grupos de ese torne
 - **Qué se pronostica:** goles de local y visitante a los 90'. En eliminatorias también; alargue y penales no cuentan.
 - **Cierre:** se puede crear o cambiar hasta el inicio del partido (`kickoff_at`, validado en el servidor con la hora del servidor).
 - **Visibilidad:** los pronósticos de los demás se ven recién cuando el partido cierra.
-- **Especiales:** campeón y goleador por torneo (activables al crear el torneo). Cierran al empezar el primer partido del torneo y se suman al final. Desempate del goleador: goles, después asistencias, después menos minutos por gol; si sigue el empate, valen todos los empatados.
+- **Especiales:** campeón y goleador por torneo (activables al crear el torneo). Cierran al empezar el primer partido del torneo (sin contar las fases previas) y se suman al final. Desempate del goleador: goles, después asistencias, después menos minutos por gol; si sigue el empate, valen todos los empatados.
 - **Puntaje por grupo** (default entre paréntesis): resultado exacto (3), ganador o empate sin exacto (1), campeón (10), goleador (5). No es acumulativo: exacto da solo los puntos de exacto.
 - **Recálculo:** las tablas se recalculan al terminar un partido, al corregir un resultado o al cambiar el puntaje de un grupo.
 - **Desempate en la tabla:** más exactos, después más aciertos de ganador, después orden alfabético.

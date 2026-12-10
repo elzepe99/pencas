@@ -1,5 +1,6 @@
 // Base en memoria para el modo demo (sin Supabase). Imita las reglas de la base:
 // cierre por kickoff, recálculo de tablas, override manual. Se reinicia al reiniciar el server.
+import { isPreliminaryPhase } from "@/lib/domain/lock";
 import { computeStandings } from "@/lib/domain/standings";
 import { generateInviteCode } from "@/lib/domain/invite";
 import type { GlobalRole, GroupRole, MatchStatus, ScoringConfig, TournamentKind, TournamentSource, TournamentStatus } from "@/lib/domain/types";
@@ -21,7 +22,7 @@ export interface DTeam { id: string; name: string; short: string; logoUrl: strin
 export interface DMatch {
   id: string; tournamentId: string; phaseId: string; homeTeamId: string | null; awayTeamId: string | null; placeholder: string | null;
   leg: "Ida" | "Vuelta" | null; kickoffAt: string | null; status: MatchStatus; home: number | null; away: number | null; elapsed: number | null;
-  apiFixtureId: number | null; manualOverride: boolean;
+  apiFixtureId: number | null; manualOverride: boolean; resultAt?: string | null;
 }
 export interface DGroup { id: string; tournamentId: string; name: string; prize: string | null; code: string; scoring: ScoringConfig; createdBy: string }
 export interface DMembership { groupId: string; userId: string; role: GroupRole }
@@ -87,8 +88,15 @@ function build(): DemoDb {
   return db;
 }
 
+/** Igual que el trigger matches_result_at. */
+export function stampResult(m: DMatch, hadResult: boolean) {
+  if (m.status !== "finished" || m.home == null) m.resultAt = null;
+  else if (!hadResult) m.resultAt = new Date().toISOString();
+}
+
 export function refreshStart(db: DemoDb, tournamentId: string) {
-  const ks = db.matches.filter((m) => m.tournamentId === tournamentId && m.kickoffAt && m.status !== "cancelled").map((m) => Date.parse(m.kickoffAt!));
+  const previa = new Set(db.phases.filter((p) => isPreliminaryPhase(p.name)).map((p) => p.id));
+  const ks = db.matches.filter((m) => m.tournamentId === tournamentId && !previa.has(m.phaseId) && m.kickoffAt && m.status !== "cancelled").map((m) => Date.parse(m.kickoffAt!));
   const t = db.tournaments.find((x) => x.id === tournamentId);
   if (t) t.startsAt = ks.length ? new Date(Math.min(...ks)).toISOString() : null;
 }
@@ -186,6 +194,7 @@ export function createDemoSyncStore(db: DemoDb): SyncStore {
       const m = db.matches.find((x) => x.id === id);
       if (!m || m.manualOverride) return;
       const wasFinished = m.status === "finished";
+      const hadResult = wasFinished && m.home != null;
       if (patch.status !== undefined) m.status = patch.status;
       if (patch.kickoff_at !== undefined) m.kickoffAt = patch.kickoff_at;
       if (patch.home_goals_90 !== undefined) m.home = patch.home_goals_90;
@@ -194,6 +203,7 @@ export function createDemoSyncStore(db: DemoDb): SyncStore {
       if (patch.away_team_id !== undefined) m.awayTeamId = patch.away_team_id;
       if (patch.elapsed !== undefined) m.elapsed = patch.elapsed;
       if (patch.home_team_id || patch.away_team_id) m.placeholder = null;
+      stampResult(m, hadResult);
       refreshStart(db, m.tournamentId);
       if (wasFinished || m.status === "finished") recalcTournament(db, m.tournamentId);
     },
@@ -201,6 +211,7 @@ export function createDemoSyncStore(db: DemoDb): SyncStore {
       for (const r of rows) db.matches.push({
         id: crypto.randomUUID(), tournamentId: r.tournamentId, phaseId: r.phaseId, homeTeamId: r.homeTeamId, awayTeamId: r.awayTeamId, placeholder: null,
         leg: r.leg, kickoffAt: r.kickoffAt, status: r.status, home: r.homeGoals90, away: r.awayGoals90, elapsed: null, apiFixtureId: r.apiFixtureId, manualOverride: false,
+        resultAt: r.status === "finished" && r.homeGoals90 != null ? new Date().toISOString() : null,
       });
       for (const id of new Set(rows.map((r) => r.tournamentId))) refreshStart(db, id);
     },
@@ -229,7 +240,7 @@ export function createDemoPushStore(db: DemoDb): PushStore {
       }
       const matches = db.matches
         .filter((m) => m.kickoffAt && Date.parse(m.kickoffAt) >= from.getTime() && Date.parse(m.kickoffAt) <= to.getTime())
-        .map((m) => ({ id: m.id, tournamentId: m.tournamentId, kickoffAt: m.kickoffAt, status: m.status, home: m.home, away: m.away, homeName: teamName(m.homeTeamId), awayName: teamName(m.awayTeamId) }));
+        .map((m) => ({ id: m.id, tournamentId: m.tournamentId, kickoffAt: m.kickoffAt, status: m.status, home: m.home, away: m.away, resultAt: m.resultAt ?? null, homeName: teamName(m.homeTeamId), awayName: teamName(m.awayTeamId) }));
       return {
         matches,
         users: db.profiles.filter((p) => subscriptions.has(p.id)).map((p) => ({ id: p.id, notifyBeforeClose: p.notifyBeforeClose, notifyResults: p.notifyResults })),

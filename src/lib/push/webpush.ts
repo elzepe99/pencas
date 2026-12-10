@@ -11,14 +11,17 @@ export function vapidConfig(): { publicKey: string; privateKey: string; subject:
   return { publicKey, privateKey, subject };
 }
 
+// Cuánto guarda el aviso el servicio de push si el teléfono está apagado: el de cierre vence enseguida, un resultado sirve igual más tarde.
+const HOUR = 60 * 60;
+
 /** Sender real con Web Push. Devuelve null si faltan las claves VAPID. */
 export function createWebPushSender(): PushSender | null {
   const cfg = vapidConfig();
   if (!cfg) return null;
-  const options = { vapidDetails: cfg, TTL: 60 * 60, urgency: "normal" as const, timeout: 10_000 };
+  const options = { vapidDetails: cfg, urgency: "normal" as const, timeout: 10_000 };
   return async (sub, payload) => {
     try {
-      await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify(payload), options);
+      await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify(payload), { ...options, TTL: payload.tag === "before-close" ? HOUR : 12 * HOUR });
       return "ok";
     } catch (e) {
       if (e instanceof WebPushError && (e.statusCode === 404 || e.statusCode === 410)) return "gone";

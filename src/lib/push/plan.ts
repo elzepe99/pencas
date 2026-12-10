@@ -11,8 +11,10 @@ export type NotificationKind = "before_close" | "result";
 
 /** Se avisa si un partido sin pronóstico arranca dentro de esta ventana. */
 export const BEFORE_CLOSE_WINDOW_MIN = 60;
-/** Solo se avisan resultados de partidos que empezaron hace menos de esto (evita avalanchas al activar). */
+/** Se avisa un resultado si se cargó hace menos de esto, aunque el partido haya sido antes: el admin actualiza cuando puede. */
 export const RESULT_WINDOW_MIN = 6 * 60;
+/** Partidos más viejos que esto no se avisan (por ejemplo, al importar un torneo ya empezado). */
+export const RESULT_MAX_AGE_MIN = 7 * 24 * 60;
 /** Con más resultados que esto en una corrida, van todos juntos en un solo aviso. */
 export const MAX_RESULT_MESSAGES = 3;
 
@@ -23,6 +25,8 @@ export interface PlanMatchInput {
   status: "scheduled" | "live" | "finished" | "postponed" | "cancelled";
   home: number | null;
   away: number | null;
+  /** Cuándo se cargó el resultado. */
+  resultAt: string | null;
   homeName: string | null;
   awayName: string | null;
 }
@@ -73,7 +77,7 @@ export function planNotifications(input: PlanInput): PlannedMessage[] {
     .sort((a, b) => ms(a.kickoffAt) - ms(b.kickoffAt));
   const finished = input.matches
     .filter((m) => m.status === "finished" && m.home != null && m.away != null)
-    .filter((m) => { const k = ms(m.kickoffAt); return k <= now && now - k <= RESULT_WINDOW_MIN * 60_000; })
+    .filter((m) => { const k = ms(m.kickoffAt); return k <= now && now - k <= RESULT_MAX_AGE_MIN * 60_000 && now - ms(m.resultAt) <= RESULT_WINDOW_MIN * 60_000; })
     .sort((a, b) => ms(a.kickoffAt) - ms(b.kickoffAt));
 
   const out: PlannedMessage[] = [];

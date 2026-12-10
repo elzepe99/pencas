@@ -112,7 +112,7 @@ export function NewTournamentForm({ catalog }: { catalog: LeagueOption[] | null 
           <label className="switch-row"><span style={{ fontWeight: 600 }}>Campeón</span><span className="switch"><input type="checkbox" role="switch" name="hasChampion" defaultChecked /><span aria-hidden="true" /></span></label>
           <label className="switch-row"><span style={{ fontWeight: 600 }}>Goleador</span><span className="switch"><input type="checkbox" role="switch" name="hasScorer" defaultChecked /><span aria-hidden="true" /></span></label>
         </div>
-        <p className="field-hint" style={{ marginBlockStart: "var(--space-2)" }}>Cierran al empezar el primer partido del torneo.</p>
+        <p className="field-hint" style={{ marginBlockStart: "var(--space-2)" }}>Cierran con el primer partido del torneo, sin contar las fases previas.</p>
       </fieldset>
 
       <fieldset>
