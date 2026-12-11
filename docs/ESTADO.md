@@ -10,17 +10,20 @@
 - **Admin:** tu cuenta de Google es admin. Se hizo por SQL; `PENCA_BOOTSTRAP_ADMIN_EMAIL` no está en Vercel.
 - **Partidos:** salen de Highlightly (plan gratis, 100 consultas por día). Si Highlightly falla, se usa ESPN, pero solo para completar resultados. Se actualizan **solo** cuando el admin toca *Actualizar*: no pagamos una API y no se juega por plata.
 - **Cron:** `penca-sync` en Supabase llama a `/api/sync` cada 5 min y devuelve 200. Solo manda avisos push; no consulta partidos.
-- **Avisos push:** las claves VAPID están en Vercel y el servidor manda los avisos.
+- **Avisos push:** andan. Probados en un celular el 11 dic 2026.
 
 Últimos cambios (9 dic 2026): navegación más rápida entre pantallas; registro sin Google; cierre del campeón en grupos y avisos tardíos.
 
 ## Pendientes
 
-- [ ] **Probar un aviso en un celular de verdad**, en Android y en iPhone con la app instalada en la pantalla de inicio. El envío se probó solo del lado del servidor.
-- [ ] **Ver si `HIGHLIGHTLY_API_KEY` está en Vercel.** El 9 dic estaba en `.env.local` y faltaba en Vercel. Sin ella, la app usa siempre ESPN y no se pueden importar torneos nuevos.
-- [ ] **Temporada 2027:** cuando Highlightly o ESPN la publiquen, tocar *Actualizar* en Admin. El 9 dic todavía no estaba.
-- [ ] **Decidir si la mudanza a San Pablo vale la pena.** Hay que crear otro proyecto de Supabase en `sa-east-1` y mover la app junto con la base. Si se hace, conviene antes de cargar torneos e invitar gente. Primero vemos si la navegación más rápida alcanza.
+- [ ] **Temporada 2027:** cuando Highlightly o ESPN la publiquen, tocar *Actualizar* en Admin. El 11 dic ESPN todavía no tenía partidos de 2027 de la Libertadores, la Sudamericana ni el Uruguayo.
 - [ ] **Prueba completa con Supabase local** (`supabase start` + Google OAuth) en una máquina con Docker. El SQL se validó con `npm run db:check`, pero no contra Supabase completo.
+
+## Hecho
+
+- [x] Aviso push probado en un celular de verdad (11 dic 2026).
+- [x] `HIGHLIGHTLY_API_KEY` cargada en Vercel.
+- [x] Mudanza a San Pablo: **descartada** (11 dic 2026). La app y la base quedan en Estados Unidos.
 
 ## Para más adelante
 
