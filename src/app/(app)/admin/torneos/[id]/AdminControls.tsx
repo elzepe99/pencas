@@ -5,7 +5,7 @@ import { Lock, Pencil, Plus, Trash2 } from "lucide-react";
 import type { Match, Team, TournamentResult } from "@/lib/data/types";
 import type { MatchStatus } from "@/lib/domain/types";
 import { addMatchAction, editMatchAction, saveResultAction, setAutoSyncAction, type FormState } from "@/app/actions";
-import { formatDay, formatTime, toLocalInput } from "@/lib/format";
+import { formatWhen, toLocalInput } from "@/lib/format";
 import { SubmitButton } from "@/components/SubmitButton";
 import { TeamBadge } from "@/components/TeamBadge";
 import { useToast } from "@/components/Toast";
@@ -45,13 +45,15 @@ export function MatchAdminRow({ m, phaseName, late }: { m: Match; phaseName: str
   const [state, action] = useActionState<FormState, FormData>(editMatchAction, null);
   const formRef = useFocusInvalid(state);
   const [status, setStatus] = useState<MatchStatus>(m.status);
+  // Un resultado cargado a mano queda protegido: si no, "Actualizar" lo pisa con lo que diga la fuente.
+  const [lock, setLock] = useState(m.manualOverride || m.apiFixtureId == null || m.status === "finished");
   useToastState(state, () => ref.current?.close());
   const title = `${m.home?.name ?? "A definir"} vs ${m.away?.name ?? "A definir"}`;
   return (
     <li className="card row" style={{ padding: "var(--space-3) var(--space-4)", boxShadow: late ? "inset 0 0 0 2px var(--color-warning-border)" : undefined }}>
       <span className="grow stack gap-1" style={{ minWidth: 0 }}>
         <span className="row gap-2 t-caption t-secondary" style={{ flexWrap: "wrap" }}>
-          <span className="num">{formatDay(m.kickoffAt)} · {formatTime(m.kickoffAt)}</span>
+          <span className="num">{formatWhen(m.kickoffAt)}</span>
           {m.manualOverride && <span className="tag tag-ink"><Lock size={12} aria-hidden="true" />Manual</span>}
           {m.status === "live" && <span className="tag tag-live">En vivo</span>}
           {late && <span className="tag tag-warning">Sin resultado</span>}
@@ -72,7 +74,7 @@ export function MatchAdminRow({ m, phaseName, late }: { m: Match; phaseName: str
           </div>
           <label className="field">
             <span className="field-label">Estado</span>
-            <select className="select" name="status" value={status} onChange={(e) => setStatus(e.target.value as MatchStatus)}>
+            <select className="select" name="status" value={status} onChange={(e) => { const s = e.target.value as MatchStatus; setStatus(s); if (s === "finished") setLock(true); }}>
               {STATUS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
             </select>
           </label>
@@ -94,9 +96,9 @@ export function MatchAdminRow({ m, phaseName, late }: { m: Match; phaseName: str
           <label className="switch-row">
             <span>
               <span style={{ display: "block", fontWeight: 600 }}>No pisar con la API</span>
-              <span className="t-caption t-secondary">La sync deja de actualizar este partido</span>
+              <span className="t-caption t-secondary">{status === "finished" ? "Así «Actualizar» no cambia el resultado que cargaste" : "La sync deja de actualizar este partido"}</span>
             </span>
-            <span className="switch"><input type="checkbox" role="switch" name="manualOverride" defaultChecked={m.manualOverride || m.apiFixtureId == null} /><span aria-hidden="true" /></span>
+            <span className="switch"><input type="checkbox" role="switch" name="manualOverride" checked={lock} onChange={(e) => setLock(e.target.checked)} /><span aria-hidden="true" /></span>
           </label>
           {state?.error && <p className="notice notice-danger" role="alert">{state.error}</p>}
           <div className="row" style={{ justifyContent: "flex-end", flexWrap: "wrap" }}>

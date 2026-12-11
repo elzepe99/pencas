@@ -29,7 +29,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
         <div>
           <p className="t-label t-secondary">{t.name} · {phaseName}{m.leg ? ` · ${m.leg}` : ""}</p>
           <h1 className="t-title">{m.home?.name ?? "A definir"} vs {m.away?.name ?? "A definir"}</h1>
-          <p className="t-body-sm t-secondary">{formatDayHeading(m.kickoffAt)} · {formatTime(m.kickoffAt)} hs</p>
+          <p className="t-body-sm t-secondary">{m.kickoffAt ? `${formatDayHeading(m.kickoffAt)} · ${formatTime(m.kickoffAt)} hs` : "Fecha y hora a confirmar"}</p>
         </div>
       </header>
 

@@ -118,7 +118,7 @@ async function applyBackup(store: SyncStore, known: KnownMatch[], fixtures: ApiF
     const { id, manualOverride, status, kickoffAt, home, away } = m.stored;
     const r = mergeMatch({ id, manualOverride, status, kickoffAt, homeGoals90: home, awayGoals90: away, homeTeamId: null, awayTeamId: null }, m.incoming, () => null);
     if (r.kind === "skip") continue;
-    await store.updateMatch(id, { ...r.patch, elapsed: m.incoming.status === "live" ? m.incoming.elapsed : null });
+    await store.updateMatch(id, { ...r.patch, elapsed: m.incoming.status === "live" && (r.patch.status ?? status) === "live" ? m.incoming.elapsed : null });
     changes++;
   }
   return changes;
@@ -139,7 +139,7 @@ async function applyFixtures(store: SyncStore, req: PlannedRequest, fixtures: Ap
     if (!stored) continue;
     const r = mergeMatch(stored, inc, teamId);
     if (r.kind === "skip") { if (r.reason === "manual_override") skippedByOverride++; continue; }
-    await store.updateMatch(stored.id, { ...r.patch, elapsed: inc.status === "live" ? inc.elapsed : null });
+    await store.updateMatch(stored.id, { ...r.patch, elapsed: inc.status === "live" && (r.patch.status ?? stored.status) === "live" ? inc.elapsed : null });
     changes++;
   }
 

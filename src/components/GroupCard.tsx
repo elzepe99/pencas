@@ -6,8 +6,8 @@ import { plural } from "@/lib/format";
 
 export function Delta({ rank, prev }: { rank: number | null; prev: number | null }) {
   const d = rank != null && prev != null ? prev - rank : 0;
-  if (d > 0) return <span className="delta up"><ArrowUp size={14} aria-hidden="true" />{d}<span className="sr-only"> puestos arriba</span></span>;
-  if (d < 0) return <span className="delta down"><ArrowDown size={14} aria-hidden="true" />{-d}<span className="sr-only"> puestos abajo</span></span>;
+  if (d > 0) return <span className="delta up"><ArrowUp size={14} aria-hidden="true" />{d}<span className="sr-only">{plural(d, { one: " puesto arriba", other: " puestos arriba" })}</span></span>;
+  if (d < 0) return <span className="delta down"><ArrowDown size={14} aria-hidden="true" />{-d}<span className="sr-only">{plural(-d, { one: " puesto abajo", other: " puestos abajo" })}</span></span>;
   return <span className="delta same"><Minus size={14} aria-hidden="true" /><span className="sr-only">sin cambios</span></span>;
 }
 

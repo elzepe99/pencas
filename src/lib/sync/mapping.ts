@@ -148,12 +148,18 @@ export interface MatchPatch {
 }
 
 export type MergeResult =
-  | { kind: "skip"; reason: "manual_override" | "unchanged" }
+  | { kind: "skip"; reason: "manual_override" | "unchanged" | "source_behind" }
   | { kind: "update"; patch: MatchPatch; resultChanged: boolean };
+
+// Cuánto avanzó un partido. Postergado y suspendido van aparte: no son atraso.
+const PROGRESS: Partial<Record<MatchStatus, number>> = { scheduled: 0, live: 1, finished: 2 };
 
 /**
  * Decide qué actualizar de un partido existente. Si el admin marcó "no pisar con la API"
  * (manual_override), la sync no toca nada de ese partido.
+ * Si la fuente va atrasada (dice "por jugar" o "en vivo" de un partido que acá ya empezó o terminó,
+ * por ejemplo con el resultado cargado a mano), no lo hace retroceder: quedan el estado y los goles.
+ * Si además cambió el horario, es una reprogramación y manda la fuente.
  */
 export function mergeMatch(
   stored: StoredMatch,
@@ -161,17 +167,20 @@ export function mergeMatch(
   teamIdByApiId: (apiId: number | null) => string | null,
 ): MergeResult {
   if (stored.manualOverride) return { kind: "skip", reason: "manual_override" };
-  const patch: MatchPatch = {};
-  if (incoming.status !== stored.status) patch.status = incoming.status;
   const ms = (d: string | null) => (d ? Date.parse(d) : null);
-  if (ms(stored.kickoffAt) !== ms(incoming.kickoffAt)) patch.kickoff_at = incoming.kickoffAt;
-  if (incoming.homeGoals90 !== stored.homeGoals90) patch.home_goals_90 = incoming.homeGoals90;
-  if (incoming.awayGoals90 !== stored.awayGoals90) patch.away_goals_90 = incoming.awayGoals90;
+  const rescheduled = ms(stored.kickoffAt) !== ms(incoming.kickoffAt);
+  const behind = !rescheduled && (PROGRESS[incoming.status] ?? Infinity) < (PROGRESS[stored.status] ?? -Infinity);
+  const src = behind ? { ...incoming, status: stored.status, homeGoals90: stored.homeGoals90, awayGoals90: stored.awayGoals90 } : incoming;
+  const patch: MatchPatch = {};
+  if (src.status !== stored.status) patch.status = src.status;
+  if (rescheduled) patch.kickoff_at = incoming.kickoffAt;
+  if (src.homeGoals90 !== stored.homeGoals90) patch.home_goals_90 = src.homeGoals90;
+  if (src.awayGoals90 !== stored.awayGoals90) patch.away_goals_90 = src.awayGoals90;
   const home = teamIdByApiId(incoming.homeApiTeamId);
   const away = teamIdByApiId(incoming.awayApiTeamId);
   if (home && home !== stored.homeTeamId) patch.home_team_id = home;
   if (away && away !== stored.awayTeamId) patch.away_team_id = away;
-  if (Object.keys(patch).length === 0) return { kind: "skip", reason: "unchanged" };
+  if (Object.keys(patch).length === 0) return { kind: "skip", reason: behind ? "source_behind" : "unchanged" };
   const resultChanged =
     "home_goals_90" in patch || "away_goals_90" in patch || (patch.status !== undefined && (patch.status === "finished" || stored.status === "finished"));
   return { kind: "update", patch, resultChanged };

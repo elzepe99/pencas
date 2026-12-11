@@ -84,7 +84,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
       {live.length > 0 && (
         <section className="section" id="en-vivo" aria-labelledby="h-vivo">
           <h2 id="h-vivo" className="section-head t-label">En vivo</h2>
-          <PredictionBoard matches={live} saved={saved} now={now.toISOString()} groupByDay={false} />
+          <PredictionBoard userId={me.id} matches={live} saved={saved} now={now.toISOString()} groupByDay={false} />
         </section>
       )}
 
@@ -93,7 +93,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
           <h2 id="h-prox">{missing.length ? "Te faltan estos" : "Próximos partidos"}</h2>
           <Link className="link-btn section-action" href={`/partidos?t=${t.id}`}>Ver todos los partidos<ChevronRight size={16} aria-hidden="true" /></Link>
         </div>
-        <PredictionBoard matches={nextUp} saved={saved} now={now.toISOString()} groupByDay={false} showDay emptyText="No hay partidos abiertos para pronosticar." />
+        <PredictionBoard userId={me.id} matches={nextUp} saved={saved} now={now.toISOString()} groupByDay={false} showDay emptyText="No hay partidos abiertos para pronosticar." />
       </section>
 
       {hasSpecials && t.status !== "finished" && (

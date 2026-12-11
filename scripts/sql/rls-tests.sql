@@ -63,6 +63,52 @@ begin
   delete from public.tournaments where id = t;
 end $$;
 
+-- ─── Tabla: empates compartidos y flechas estables (espejo de computeStandings) ───
+do $$
+declare
+  t uuid; ph uuid; g uuid; s1 uuid; d1 uuid; d2 uuid;
+  sofia uuid := (select id from public.profiles where username = 'sofia');
+  carlos uuid := (select id from public.profiles where username = 'carlos');
+  lucia uuid := (select id from public.profiles where username = 'lucia');
+  tomas uuid := (select id from public.profiles where username = 'tomas');
+  snap text;
+begin
+  insert into public.tournaments (name, season) values ('Copa tabla', 'X') returning id into t;
+  insert into public.phases (tournament_id, name) values (t, 'Fase de grupos') returning id into ph;
+  -- Un partido el sábado y dos el domingo (hora de Uruguay)
+  insert into public.matches (tournament_id, phase_id, kickoff_at) values (t, ph, '2027-04-10 20:00+00') returning id into s1;
+  insert into public.matches (tournament_id, phase_id, kickoff_at) values (t, ph, '2027-04-11 20:00+00') returning id into d1;
+  insert into public.matches (tournament_id, phase_id, kickoff_at) values (t, ph, '2027-04-11 22:00+00') returning id into d2;
+  insert into public.groups (tournament_id, name, created_by) values (t, 'Tabla', sofia) returning id into g;
+  insert into public.memberships (group_id, user_id, role) values (g, carlos, 'player'), (g, lucia, 'player');
+  perform public.recalc_group(g);
+  perform pg_temp.ok((select bool_and(rank = 1 and prev_rank is null) from public.group_standings where group_id = g), 'tabla: sin resultados todos comparten el 1.º y no hay flechas');
+
+  insert into public.predictions (user_id, match_id, home_goals, away_goals) values
+    (sofia, s1, 1, 0), (lucia, d1, 0, 2), (lucia, d2, 1, 1);
+  update public.matches set status = 'finished', home_goals_90 = 1, away_goals_90 = 0 where id = s1;
+  perform pg_temp.ok((select string_agg(rank::text || '/' || coalesce(prev_rank::text, '-'), ' ' order by user_id = sofia desc, user_id = carlos desc)
+      from public.group_standings where group_id = g) = '1/- 2/- 2/-', 'tabla: empatados comparten el puesto (1, 2, 2) y el primer día no hay flechas');
+
+  -- Cada partido se actualiza por separado, como hace la sync
+  update public.matches set status = 'finished', home_goals_90 = 0, away_goals_90 = 2 where id = d1;
+  update public.matches set status = 'finished', home_goals_90 = 1, away_goals_90 = 1 where id = d2;
+  select string_agg(rank::text || '/' || coalesce(prev_rank::text, '-'), ' ' order by user_id = lucia desc, user_id = sofia desc) into snap
+    from public.group_standings where group_id = g;
+  perform pg_temp.ok(snap = '1/2 2/1 3/2', 'tabla: las flechas comparan con antes del último día (Lucía sube, Sofía baja, Carlos baja)');
+
+  perform public.recalc_group(g);
+  perform pg_temp.ok((select string_agg(rank::text || '/' || coalesce(prev_rank::text, '-'), ' ' order by user_id = lucia desc, user_id = sofia desc)
+      from public.group_standings where group_id = g) = snap, 'tabla: recalcular otra vez no cambia las flechas');
+
+  perform public.join_group((select invite_code from public.groups where id = g)) from (select set_config('request.jwt.claim.sub', tomas::text, true)) x;
+  perform pg_temp.ok((select string_agg(rank::text || '/' || coalesce(prev_rank::text, '-'), ' ' order by user_id = lucia desc, user_id = sofia desc)
+      from public.group_standings where group_id = g and user_id <> tomas) = snap, 'tabla: sumarse al grupo no mueve las flechas de los demás');
+  perform pg_temp.ok((select rank = 3 and prev_rank = 2 from public.group_standings where group_id = g and user_id = tomas), 'tabla: el nuevo comparte el puesto de quien tiene su mismo puntaje');
+  perform set_config('request.jwt.claim.sub', '', true);
+  delete from public.tournaments where id = t;
+end $$;
+
 -- ─── Jugador común (Carlos) ───
 select pg_temp.login('carlos');
 select pg_temp.ok((select status from public.save_predictions(jsonb_build_array(jsonb_build_object('match_id', pg_temp.mid('PEÑ-FLA-Ida'), 'home', 2, 'away', 1)))) = 'saved', 'pronóstico antes del kickoff: guardado');

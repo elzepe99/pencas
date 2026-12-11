@@ -23,11 +23,17 @@ export function formatDay(iso: string | null, now = new Date()): string {
 
 /** Encabezado de día completo: "Hoy · martes 14 de octubre". */
 export function formatDayHeading(iso: string | null, now = new Date()): string {
-  if (!iso) return "A confirmar";
+  if (!iso) return "Fecha a confirmar";
   const d = new Date(iso);
   const long = new Intl.DateTimeFormat(LOCALE, { timeZone: TZ, weekday: "long", day: "numeric", month: "long" }).format(d);
   const rel = formatDay(iso, now);
   return ["Hoy", "Mañana", "Ayer"].includes(rel) ? `${rel} · ${long}` : long;
+}
+
+/** Cuándo se juega, en una línea: "mié 16 dic · 21:00", solo "21:00", o "Horario a confirmar" (sin repetirlo). */
+export function formatWhen(iso: string | null, now = new Date(), withDay = true): string {
+  if (!iso) return "Horario a confirmar";
+  return withDay ? `${formatDay(iso, now)} · ${formatTime(iso)}` : formatTime(iso);
 }
 
 export function dayGroupKey(iso: string | null): string {

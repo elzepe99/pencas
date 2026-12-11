@@ -68,7 +68,7 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
         <h2 id="h-tabla" className="section-head t-label">Tabla</h2>
         <div className="card table-scroll" role="region" aria-labelledby="h-tabla" tabIndex={0}>
           <table className="standings">
-            <caption className="sr-only">Posiciones de {g.name}. Desempate: exactos, después aciertos de ganador.</caption>
+            <caption className="sr-only">Posiciones de {g.name}. Desempate: exactos, después aciertos de ganador; si siguen iguales, comparten el puesto.</caption>
             <thead>
               <tr>
                 <th scope="col"><span className="sr-only">Puesto</span>#</th>
@@ -95,7 +95,7 @@ export default async function GroupPage({ params, searchParams }: { params: Prom
             </tbody>
           </table>
         </div>
-        <p className="t-caption t-secondary" style={{ marginBlockStart: "var(--space-2)" }}>Desempate: más exactos, después más aciertos de ganador. Los pronósticos de los demás se ven cuando cada partido empieza.</p>
+        <p className="t-caption t-secondary" style={{ marginBlockStart: "var(--space-2)" }}>Desempate: más exactos, después más aciertos de ganador; si siguen iguales, comparten el puesto. Las flechas muestran cuánto cambió cada uno con los partidos del último día. Los pronósticos de los demás se ven cuando cada partido empieza.</p>
       </section>
 
       <section className="section" aria-labelledby="h-puntaje">

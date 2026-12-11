@@ -39,8 +39,13 @@ describe("tabla del grupo", () => {
         { userId: "u3", matchId: "m2", home: 0, away: 0 }, // 2 pts, 1 exacto
       ],
     });
-    // Carlos y Ana: 2 pts y 1 exacto → alfabético. Sofía: 2 pts, 0 exactos.
-    expect(rows.map((r) => r.name)).toEqual(["Ana", "Carlos", "Sofía"]);
+    // Carlos y Ana: 2 pts y 1 exacto → comparten el 1.º (en la lista, por nombre). Sofía: 2 pts, 0 exactos.
+    expect(rows.map((r) => [r.name, r.rank])).toEqual([["Ana", 1], ["Carlos", 1], ["Sofía", 3]]);
+  });
+
+  it("los empatados en todo comparten el puesto", () => {
+    const rows = computeStandings({ members, matches, scoring: DEFAULT_SCORING, predictions: [] });
+    expect(rows.map((r) => r.rank)).toEqual([1, 1, 1]);
   });
 
   it("suma campeón y goleador al final del torneo", () => {
@@ -58,16 +63,54 @@ describe("tabla del grupo", () => {
     expect(by.u2.points).toBe(5);
   });
 
-  it("ignora pronósticos de quien no es miembro y calcula movimiento", () => {
+  it("ignora pronósticos de quien no es miembro", () => {
     const rows = computeStandings({
       members, matches, scoring: DEFAULT_SCORING,
       predictions: [{ userId: "intruso", matchId: "m1", home: 2, away: 1 }, { userId: "u3", matchId: "m1", home: 2, away: 1 }],
-      previousRanks: { u3: 3, u1: 1 },
     });
     expect(rows).toHaveLength(3);
     expect(rows[0].userId).toBe("u3");
-    expect(rankDelta(rows[0])).toBe(2);
-    expect(rankDelta(rows.find((r) => r.userId === "u2")!)).toBe(0);
+  });
+
+  describe("flechas: comparan con la tabla antes del último día con partidos", () => {
+    // Sábado y domingo en Uruguay (UTC-3)
+    const sat = "2027-04-10T20:00:00Z";
+    const sun = "2027-04-11T20:00:00Z";
+    const two = [
+      { id: "s1", status: "finished" as const, result: { home: 1, away: 0 }, kickoffAt: sat },
+      { id: "d1", status: "finished" as const, result: { home: 0, away: 2 }, kickoffAt: sun },
+      { id: "d2", status: "finished" as const, result: { home: 1, away: 1 }, kickoffAt: sun },
+    ];
+    const preds = [
+      { userId: "u1", matchId: "s1", home: 1, away: 0 }, // Sofía: 3 el sábado
+      { userId: "u3", matchId: "d1", home: 0, away: 2 }, // Ana: 3 + 3 el domingo
+      { userId: "u3", matchId: "d2", home: 1, away: 1 },
+    ];
+    it("muestran lo que cambió con los partidos del último día", () => {
+      const rows = computeStandings({ members, matches: two, predictions: preds, scoring: DEFAULT_SCORING });
+      const by = Object.fromEntries(rows.map((r) => [r.name, r]));
+      expect([by.Ana.rank, by.Ana.prevRank, rankDelta(by.Ana)]).toEqual([1, 2, 1]);
+      expect([by.Sofía.rank, by.Sofía.prevRank, rankDelta(by.Sofía)]).toEqual([2, 1, -1]);
+      expect([by.Carlos.rank, by.Carlos.prevRank]).toEqual([3, 2]); // estaba empatado 2.º y Ana lo pasó
+    });
+    it("no inventan movimiento si nadie cambió de puesto, aunque se carguen varios resultados juntos", () => {
+      const rows = computeStandings({ members, matches: two, scoring: DEFAULT_SCORING, predictions: [
+        { userId: "u1", matchId: "s1", home: 1, away: 0 }, { userId: "u1", matchId: "d1", home: 0, away: 2 },
+        { userId: "u2", matchId: "s1", home: 2, away: 0 }, { userId: "u2", matchId: "d2", home: 0, away: 0 },
+      ] });
+      expect(rows.map((r) => rankDelta(r))).toEqual([0, 0, 0]);
+    });
+    it("sumar a alguien al grupo no mueve las flechas de los demás", () => {
+      const before = computeStandings({ members, matches: two, predictions: preds, scoring: DEFAULT_SCORING });
+      const after = computeStandings({ members: [...members, { userId: "u4", name: "Beto" }], matches: two, predictions: preds, scoring: DEFAULT_SCORING });
+      const delta = (rows: typeof before, id: string) => rankDelta(rows.find((r) => r.userId === id)!);
+      for (const id of ["u1", "u2", "u3"]) expect(delta(after, id)).toBe(delta(before, id));
+      expect(delta(after, "u4")).toBe(delta(after, "u2")); // el nuevo, igual que alguien con su mismo puntaje
+    });
+    it("sin un día anterior no hay flechas", () => {
+      const rows = computeStandings({ members, matches: [two[0]], predictions: preds, scoring: DEFAULT_SCORING });
+      expect(rows.every((r) => r.prevRank === null)).toBe(true);
+    });
   });
 
   it("recalcula con otro puntaje de grupo", () => {

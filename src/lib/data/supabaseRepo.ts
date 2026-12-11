@@ -186,6 +186,9 @@ export async function createSupabaseRepo(): Promise<Repo> {
         userId: r.user_id, name: n.get(r.user_id) ?? "—", points: r.points, exactHits: r.exact_hits, outcomeHits: r.outcome_hits,
         rank: r.rank, prevRank: r.prev_rank, role: (roleOf.get(r.user_id) as any) ?? "player", isMe: r.user_id === m.id,
       }));
+      // Los empatados comparten el puesto: entre ellos, por nombre.
+      const byName = new Intl.Collator("es", { sensitivity: "base" });
+      standings.sort((a, b) => a.rank - b.rank || byName.compare(a.name, b.name));
       s.leaderName = standings[0] ? (standings[0].isMe ? "Vos" : standings[0].name) : null;
       return { ...s, standings };
     },

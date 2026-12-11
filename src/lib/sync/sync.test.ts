@@ -96,6 +96,26 @@ describe("override manual vs sync", () => {
       { ...mapApiFixture(fx()), awayApiTeamId: 30 }, teamId);
     expect(r.kind === "update" && r.patch).toEqual({ home_team_id: "tA", away_team_id: "tC" });
   });
+  it("una fuente atrasada no deshace un resultado cargado a mano", () => {
+    const final: StoredMatch = { ...stored, status: "finished", homeGoals90: 2, awayGoals90: 1 };
+    expect(mergeMatch(final, mapApiFixture(fx({ short: "NS" })), teamId)).toEqual({ kind: "skip", reason: "source_behind" });
+    expect(mergeMatch(final, mapApiFixture(fx({ short: "2H", goals: [1, 1] })), teamId)).toEqual({ kind: "skip", reason: "source_behind" });
+    expect(mergeMatch(stored, mapApiFixture(fx({ short: "NS" })), teamId)).toEqual({ kind: "skip", reason: "source_behind" });
+  });
+  it("si la fuente trae otro resultado final, manda la fuente", () => {
+    const final: StoredMatch = { ...stored, status: "finished", homeGoals90: 2, awayGoals90: 1 };
+    expect(mergeMatch(final, mapApiFixture(fx({ short: "FT", goals: [2, 2], ft: [2, 2] })), teamId))
+      .toEqual({ kind: "update", patch: { away_goals_90: 2 }, resultChanged: true });
+  });
+  it("si lo reprogramaron, vuelve a por jugar aunque estuviera terminado", () => {
+    const final: StoredMatch = { ...stored, status: "finished", homeGoals90: 2, awayGoals90: 1 };
+    const r = mergeMatch(final, { ...mapApiFixture(fx({ short: "NS" })), kickoffAt: "2027-04-18T01:30:00.000Z" }, teamId);
+    expect(r).toEqual({ kind: "update", patch: { status: "scheduled", kickoff_at: "2027-04-18T01:30:00.000Z", home_goals_90: null, away_goals_90: null }, resultChanged: true });
+  });
+  it("postergar no es atraso", () => {
+    const r = mergeMatch(stored, mapApiFixture(fx({ short: "PST" })), teamId);
+    expect(r.kind === "update" && r.patch.status).toBe("postponed");
+  });
   it("detecta cambio de horario", () => {
     const r = mergeMatch({ ...stored, status: "scheduled", homeGoals90: null, awayGoals90: null }, { ...mapApiFixture(fx()), kickoffAt: "2027-04-11T02:00:00.000Z" }, teamId);
     expect(r.kind === "update" && r.patch.kickoff_at).toBe("2027-04-11T02:00:00.000Z");

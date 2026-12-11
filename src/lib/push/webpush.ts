@@ -1,5 +1,6 @@
 // Solo servidor (lee la clave privada VAPID). Sin "server-only" porque también lo usa scripts/sync.ts.
 import webpush, { WebPushError } from "web-push";
+import { vapidSubject } from "../env";
 import { runNotifications, type NotifySummary, type PushSender, type PushStore } from "./runner";
 
 /** Claves VAPID (generalas con `npx web-push generate-vapid-keys`). Sin ellas no se manda nada. */
@@ -7,8 +8,7 @@ export function vapidConfig(): { publicKey: string; privateKey: string; subject:
   const publicKey = process.env.VAPID_PUBLIC_KEY?.trim();
   const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
   if (!publicKey || !privateKey) return null;
-  const subject = process.env.VAPID_SUBJECT?.trim() || "mailto:admin@penca.local";
-  return { publicKey, privateKey, subject };
+  return { publicKey, privateKey, subject: vapidSubject() };
 }
 
 // Cuánto guarda el aviso el servicio de push si el teléfono está apagado: el de cierre vence enseguida, un resultado sirve igual más tarde.

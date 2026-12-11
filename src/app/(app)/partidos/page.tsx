@@ -56,7 +56,7 @@ export default async function Partidos({ searchParams }: { searchParams: Promise
           <p className="t-body-sm t-secondary">Los vas a ver acá cuando se publiquen los partidos.</p>
         </div>
       ) : (
-        <PredictionBoard matches={list} saved={saved} now={now.toISOString()} />
+        <PredictionBoard userId={me.id} matches={list} saved={saved} now={now.toISOString()} />
       )}
     </>
   );

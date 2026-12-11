@@ -1,23 +1,25 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { CheckCircle2, ChevronRight, CircleDashed, Clock3, Lock, Minus, Plus, Save, Target } from "lucide-react";
 import type { Match } from "@/lib/data/types";
 import type { Score } from "@/lib/domain/types";
 import { isAwaitingResult, isClosingSoon, isPredictionOpen, timeLeftLabel } from "@/lib/domain/lock";
 import { outcomeOf } from "@/lib/domain/scoring";
-import { dayGroupKey, formatDay, formatDayHeading, formatTime, plural } from "@/lib/format";
+import { daysToFold } from "@/lib/domain/fold";
+import { dayGroupKey, formatDayHeading, formatWhen, plural } from "@/lib/format";
 import { savePredictionsAction } from "@/app/actions";
+import { browserStorage, clearDrafts, parseDrafts, readDraftsRaw, storeDraft, subscribeDrafts, type Draft } from "@/lib/drafts";
 import { TeamBadge } from "./TeamBadge";
 import { useToast } from "./Toast";
 
-type Draft = { home: number | null; away: number | null };
-
-export function PredictionBoard({ matches, saved, now, groupByDay = true, showDay = false, emptyText }: {
+export function PredictionBoard({ matches, saved, now, userId, groupByDay = true, showDay = false, emptyText }: {
   matches: Match[];
   saved: Record<string, Score>;
   now: string;
+  /** Para guardar los borradores en el teléfono, separados por usuario. */
+  userId: string;
   groupByDay?: boolean;
   showDay?: boolean;
   emptyText?: string;
@@ -26,8 +28,13 @@ export function PredictionBoard({ matches, saved, now, groupByDay = true, showDa
   const router = useRouter();
   const toast = useToast();
   const [pending, start] = useTransition();
-  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  const [typed, setTyped] = useState<Record<string, Draft>>({});
   const [closedNow, setClosedNow] = useState<Set<string>>(new Set());
+
+  // Los borradores quedan en el teléfono: si cambiás de pantalla y volvés, siguen ahí.
+  // En el servidor no hay teléfono: la página sale sin borradores y React los suma apenas carga.
+  const storedRaw = useSyncExternalStore(subscribeDrafts, () => { const s = browserStorage(); return s ? readDraftsRaw(s, userId) : ""; }, () => "");
+  const drafts = useMemo(() => ({ ...parseDrafts(storedRaw), ...typed }), [storedRaw, typed]);
 
   const openIds = useMemo(() => new Set(matches.filter((m) => !closedNow.has(m.id) && isPredictionOpen({ kickoffAt: m.kickoffAt, status: m.status, homeTeamId: m.home?.id ?? null, awayTeamId: m.away?.id ?? null }, nowDate)).map((m) => m.id)), [matches, nowDate, closedNow]);
 
@@ -46,7 +53,10 @@ export function PredictionBoard({ matches, saved, now, groupByDay = true, showDa
   const statusText = dirtyIds.length ? plural(dirtyIds.length, { one: "1 cambio sin guardar", other: "# cambios sin guardar" }) : incomplete ? `Falta un gol en ${incompleteName}` : "";
 
   function set(id: string, side: "home" | "away", v: number) {
-    setDrafts((p) => ({ ...p, [id]: { ...valueOf(id), [side]: Math.max(0, Math.min(30, v)) } }));
+    const next = { ...valueOf(id), [side]: Math.max(0, Math.min(30, v)) };
+    setTyped((p) => ({ ...p, [id]: next }));
+    const s = browserStorage();
+    if (s) storeDraft(s, userId, id, next);
   }
 
   function save() {
@@ -54,7 +64,9 @@ export function PredictionBoard({ matches, saved, now, groupByDay = true, showDa
     start(async () => {
       const r = await savePredictionsAction(items);
       if (r.error) { toast(r.error, "error"); return; }
-      setDrafts((p) => { const n = { ...p }; for (const id of r.saved) delete n[id]; return n; });
+      setTyped((p) => { const n = { ...p }; for (const id of r.saved) delete n[id]; return n; });
+      const s = browserStorage();
+      if (s) clearDrafts(s, userId, [...r.saved, ...r.closed]);
       if (r.closed.length) {
         setClosedNow((s) => new Set([...s, ...r.closed]));
         toast(plural(r.closed.length, { one: "Un partido ya había empezado y no se guardó.", other: "# partidos ya habían empezado y no se guardaron." }), "error");
@@ -75,20 +87,35 @@ export function PredictionBoard({ matches, saved, now, groupByDay = true, showDa
     g.list.push(m);
   }
 
+  // Fases largas: los días ya jugados van plegados arriba (menos el último), así la lista arranca cerca de lo que falta.
+  const isDone = (m: Match) => (m.status === "finished" && !!m.result) || m.status === "cancelled" || m.status === "postponed";
+  const fold = groupByDay ? daysToFold(groups.map((g) => g.list), isDone) : 0;
+  const folded = groups.slice(0, fold).reduce((a, g) => a + g.list.length, 0);
+  const day = (g: (typeof groups)[number]) => (
+    <section key={g.key} className="list-gap" aria-label={groupByDay ? g.label : undefined} style={{ marginBlockEnd: "var(--space-6)" }}>
+      {groupByDay && <h2 className="section-head t-label">{g.label}</h2>}
+      {g.list.map((m) => (
+        <MatchCard
+          key={m.id} m={m} now={nowDate} open={openIds.has(m.id)} value={valueOf(m.id)} saved={saved[m.id]} dirty={isDirty(m.id)}
+          showDay={showDay} onChange={(side, v) => set(m.id, side, v)}
+        />
+      ))}
+    </section>
+  );
+
   return (
     <div>
       <p role="status" className="sr-only">{statusText}</p>
-      {groups.map((g) => (
-        <section key={g.key} className="list-gap" aria-label={groupByDay ? g.label : undefined} style={{ marginBlockEnd: "var(--space-6)" }}>
-          {groupByDay && <h2 className="section-head t-label">{g.label}</h2>}
-          {g.list.map((m) => (
-            <MatchCard
-              key={m.id} m={m} now={nowDate} open={openIds.has(m.id)} value={valueOf(m.id)} saved={saved[m.id]} dirty={isDirty(m.id)}
-              showDay={showDay} onChange={(side, v) => set(m.id, side, v)}
-            />
-          ))}
-        </section>
-      ))}
+      {fold > 0 && (
+        <details className="played-days">
+          <summary className="btn btn-secondary btn-block">
+            <span className="if-closed">{plural(folded, { one: "Ver 1 partido jugado antes", other: "Ver los # partidos jugados antes" })}</span>
+            <span className="if-open">Ocultar los partidos jugados antes</span>
+          </summary>
+          <div className="played-days-list">{groups.slice(0, fold).map(day)}</div>
+        </details>
+      )}
+      {groups.slice(fold).map(day)}
       {(dirtyIds.length > 0 || incomplete > 0) && (
         <div className="savebar">
           <p className="grow t-body-sm">
@@ -111,8 +138,10 @@ function MatchCard({ m, now, open, value, saved, dirty, showDay, onChange }: {
   m: Match; now: Date; open: boolean; value: Draft; saved?: Score; dirty: boolean; showDay: boolean; onChange: (side: "home" | "away", v: number) => void;
 }) {
   const tbd = !m.home || !m.away;
-  const when = `${showDay ? `${formatDay(m.kickoffAt, now)} · ` : ""}${formatTime(m.kickoffAt)}${m.leg ? ` · ${m.leg}` : ""}`;
-  const closed = !open && !tbd && m.status !== "postponed" && m.status !== "cancelled";
+  const when = `${formatWhen(m.kickoffAt, now, showDay)}${m.leg ? ` · ${m.leg}` : ""}`;
+  // Sin horario todavía no se puede pronosticar, pero tampoco está cerrado: abre cuando se confirme.
+  const noTime = !tbd && !m.kickoffAt && m.status === "scheduled";
+  const closed = !open && !tbd && !noTime && m.status !== "postponed" && m.status !== "cancelled";
   const outcome = m.status === "finished" ? outcomeOf(saved, m.result) : null;
   const titleId = `m-${m.id}`;
 
@@ -123,6 +152,7 @@ function MatchCard({ m, now, open, value, saved, dirty, showDay, onChange }: {
   else if (m.status === "postponed") status = <span className="tag tag-warning">Postergado</span>;
   else if (m.status === "cancelled") status = <span className="tag">Suspendido</span>;
   else if (tbd) status = <span className="tag">A definir</span>;
+  else if (noTime) status = null; // ya lo dicen el horario y el pie de la tarjeta
   else if (open && m.kickoffAt) status = (
     <span className={`tag ${isClosingSoon(m.kickoffAt, now) ? "tag-warning" : "tag-accent"}`}>
       <Clock3 size={14} aria-hidden="true" /><span className="sr-only">Cierra en</span>{timeLeftLabel(m.kickoffAt, now)}
@@ -164,6 +194,7 @@ function MatchCard({ m, now, open, value, saved, dirty, showDay, onChange }: {
         </div>
       )}
       {tbd && m.placeholder && <p className="match-foot">{m.placeholder}</p>}
+      {noTime && <p className="match-foot t-secondary"><span className="row gap-1"><Clock3 size={14} aria-hidden="true" />Vas a poder pronosticar cuando se confirme el horario.</span></p>}
       {open && (value.home == null) !== (value.away == null) && (
         <p className="match-foot"><span className="row gap-1" style={{ color: "var(--color-warning-text)" }}><CircleDashed size={14} aria-hidden="true" />Falta el gol de {value.home == null ? m.home!.name : m.away!.name}</span></p>
       )}

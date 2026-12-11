@@ -108,23 +108,18 @@ export function recalcGroup(db: DemoDb, groupId: string) {
   const ids = new Set(members.map((m) => m.userId));
   const matches = db.matches.filter((m) => m.tournamentId === g.tournamentId);
   const matchIds = new Set(matches.map((m) => m.id));
-  const prev = db.standings.filter((s) => s.groupId === groupId);
   const tr = db.results.find((r) => r.tournamentId === g.tournamentId);
   const rows = computeStandings({
     members,
-    matches: matches.map((m) => ({ id: m.id, status: m.status, result: m.home == null || m.away == null ? null : { home: m.home, away: m.away } })),
+    matches: matches.map((m) => ({ id: m.id, status: m.status, kickoffAt: m.kickoffAt, result: m.home == null || m.away == null ? null : { home: m.home, away: m.away } })),
     predictions: db.predictions.filter((p) => ids.has(p.userId) && matchIds.has(p.matchId)),
     specials: db.specials.filter((s) => s.tournamentId === g.tournamentId),
     tournamentResult: tr ? { championTeamId: tr.championTeamId, topScorers: tr.topScorers } : null,
     scoring: g.scoring,
   });
-  db.standings = db.standings.filter((s) => s.groupId !== groupId).concat(rows.map((r) => {
-    const old = prev.find((p) => p.userId === r.userId);
-    return {
-      groupId, userId: r.userId, points: r.points, exactHits: r.exactHits, outcomeHits: r.outcomeHits, rank: r.rank,
-      prevRank: old ? (old.rank !== r.rank ? old.rank : old.prevRank) : null,
-    };
-  }));
+  db.standings = db.standings.filter((s) => s.groupId !== groupId).concat(rows.map((r) => ({
+    groupId, userId: r.userId, points: r.points, exactHits: r.exactHits, outcomeHits: r.outcomeHits, rank: r.rank, prevRank: r.prevRank,
+  })));
 }
 
 export function recalcTournament(db: DemoDb, tournamentId: string) {

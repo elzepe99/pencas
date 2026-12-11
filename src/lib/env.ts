@@ -26,8 +26,46 @@ export function isDemoMode(): boolean {
   return !url || !anonKey;
 }
 
+/** Dominios que no existen en internet: sirven en la compu, no para links ni para contactos. */
+const NOT_PUBLIC = /^(localhost|127\.0\.0\.1|\[::1\])$|\.(local|localhost|test|invalid|example|internal)$/i;
+
+/** Dominio de un link (https://…) o de un correo (mailto:…), o null si no se entiende. */
+function hostOf(value: string): string | null {
+  try {
+    const u = new URL(value);
+    if (u.protocol === "mailto:") return u.pathname.split("@")[1]?.toLowerCase() || null;
+    return u.hostname.toLowerCase() || null;
+  } catch {
+    return null;
+  }
+}
+
+const isPublic = (value: string) => { const h = hostOf(value); return !!h && h.includes(".") && !NOT_PUBLIC.test(h); };
+
+/**
+ * Dirección pública de la app (links de invitación, contacto de los avisos). Manda NEXT_PUBLIC_SITE_URL;
+ * si falta, o en Vercel quedó apuntando a la compu, usa el dominio de producción que da Vercel.
+ */
 export function siteUrl(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  const vercel = (process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL)?.trim();
+  const fromVercel = vercel ? `https://${vercel.replace(/^https?:\/\//, "")}` : undefined;
+  const url = configured && (isPublic(configured) || !fromVercel) ? configured : fromVercel ?? "http://localhost:3000";
+  return url.replace(/\/+$/, "");
+}
+
+/**
+ * Contacto que viaja en cada aviso push (VAPID "sub"). Apple rechaza con 403 BadJwtToken los que no son
+ * un dominio real, como mailto:admin@penca.local, y a los iPhone no les llega nada. Si VAPID_SUBJECT no sirve,
+ * se usa la dirección de la app.
+ */
+export function vapidSubject(): string {
+  const configured = process.env.VAPID_SUBJECT?.trim();
+  if (configured && /^(mailto|https):/i.test(configured) && isPublic(configured)) return configured;
+  const site = siteUrl();
+  if (site.startsWith("https://") && isPublic(site)) return site;
+  // En la compu: sirve para Android y compu; Apple igual necesita un dominio real.
+  return configured || "mailto:admin@example.com";
 }
 
 export function apiDailyLimit(): number {

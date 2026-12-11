@@ -192,15 +192,22 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .badge-tbd { background: var(--color-bg-sunken); color: var(--color-text-secondary); box-shadow: inset 0 0 0 1px var(--color-border-default); }
 
 /* ─── Selector de torneo (pestañas como links) ─── */
-.switcher { display: flex; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); padding-block: 2px; scroll-padding-inline: var(--gutter); mask-image: linear-gradient(to right, transparent, #000 var(--gutter), #000 calc(100% - 2rem), transparent); }
+.switcher { position: relative; display: flex; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); padding-block: 2px; scroll-padding-inline: var(--gutter); mask-image: linear-gradient(to right, transparent, #000 var(--gutter), #000 calc(100% - 2rem), transparent); }
 .switcher::-webkit-scrollbar { display: none; }
-.switch-item { display: inline-flex; align-items: center; gap: var(--space-2); flex-shrink: 0; min-height: var(--hit); padding-inline: var(--space-4); border-radius: var(--radius-pill); background: var(--color-bg-surface); color: var(--color-text-secondary); box-shadow: inset 0 0 0 1px var(--color-border-default); text-decoration: none; font-weight: 500; font-size: var(--text-body-sm); white-space: nowrap; }
+.switch-item { position: relative; display: inline-flex; align-items: center; gap: var(--space-2); flex-shrink: 0; min-height: var(--hit); padding-inline: var(--space-4); border-radius: var(--radius-pill); background: var(--color-bg-surface); color: var(--color-text-secondary); box-shadow: inset 0 0 0 1px var(--color-border-default); text-decoration: none; font-weight: 500; font-size: var(--text-body-sm); white-space: nowrap; }
 .switch-item[aria-current="page"], .switch-item[aria-pressed="true"] { background: var(--color-bg-scoreboard); color: var(--color-text-scoreboard); box-shadow: inset 0 0 0 2px var(--color-accent-solid); font-weight: 700; }
 .switch-item .dot { inline-size: 0.5rem; block-size: 0.5rem; border-radius: 50%; background: var(--accent-color); box-shadow: 0 0 0 2px oklch(1 0 0 / 0.6); }
 @media (hover: hover) { .switch-item:not([aria-current="page"]):hover { color: var(--color-text-primary); background: var(--color-bg-hover); } }
-.tabs { display: flex; gap: var(--space-1); overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(to right, transparent, #000 var(--gutter), #000 calc(100% - 2rem), transparent); margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); box-shadow: inset 0 -1px 0 var(--color-separator); }
+.tabs { position: relative; display: flex; gap: var(--space-1); overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(to right, transparent, #000 var(--gutter), #000 calc(100% - 2rem), transparent); margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); box-shadow: inset 0 -1px 0 var(--color-separator); }
 .tabs::-webkit-scrollbar { display: none; }
-.tab { display: inline-flex; align-items: center; gap: var(--space-1); flex-shrink: 0; min-height: var(--hit); padding-inline: var(--space-3); color: var(--color-text-secondary); text-decoration: none; font-weight: 500; font-size: var(--text-body-sm); border-block-end: 3px solid transparent; white-space: nowrap; }
+/* position: relative en barras y pestañas: un texto oculto (.sr-only) adentro no estira la página de costado. */
+.tab { position: relative; display: inline-flex; align-items: center; gap: var(--space-1); flex-shrink: 0; min-height: var(--hit); padding-inline: var(--space-3); color: var(--color-text-secondary); text-decoration: none; font-weight: 500; font-size: var(--text-body-sm); border-block-end: 3px solid transparent; white-space: nowrap; }
+/* Días ya jugados plegados en fases largas (PredictionBoard) */
+.played-days { margin-block-end: var(--space-6); }
+.played-days > summary { list-style: none; }
+.played-days > summary::-webkit-details-marker { display: none; }
+.played-days[open] .if-closed, .played-days:not([open]) .if-open { display: none; }
+.played-days-list { margin-block-start: var(--space-5); }
 .tab[aria-current="page"] { color: var(--color-text-primary); font-weight: 700; border-block-end-color: var(--accent-color, var(--color-accent-solid)); }
 
 /* ─── Tablero (hero de inicio) ─── */

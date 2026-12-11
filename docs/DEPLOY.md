@@ -19,7 +19,7 @@ Todo entra en los planes gratis: Vercel Hobby (uso no comercial) y Supabase Free
 
 ## 1. Supabase
 
-1. En [supabase.com](https://supabase.com) creá un proyecto, región **South America (São Paulo)**. Guardá la contraseña de la base.
+1. En [supabase.com](https://supabase.com) creá un proyecto, región **East US (Ohio)** (`us-east-2`), al lado de las funciones de Vercel. Guardá la contraseña de la base.
 2. Aplicá las migraciones desde esta carpeta (no hace falta Docker):
    ```bash
    npx supabase login
@@ -41,7 +41,7 @@ En Google Cloud Console, en tu ID de cliente OAuth, sumá como URI de redirecci�
 ## 2. Vercel
 
 1. En [vercel.com](https://vercel.com) → **Add New → Project** → importá `elzepe99/pencas`. Framework: Next.js (lo detecta solo).
-2. **Settings → Functions → Region**: São Paulo (`gru1`), al lado de la base.
+2. La región de las funciones la fija `vercel.json`: `cle1` (Cleveland), al lado de la base. Si creás la base en otra región, cambiala ahí.
 3. **Settings → Environment Variables** (Production):
 
    | Variable | Valor |
