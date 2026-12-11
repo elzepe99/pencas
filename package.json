@@ -18,6 +18,8 @@
     "sync": "tsx scripts/sync.ts",
     "db:check": "node scripts/check-sql.mjs",
     "db:check:pg": "bash scripts/check-sql.sh",
+    "db:backup": "node scripts/backup/backup.mjs",
+    "db:restore": "node scripts/backup/restore.mjs",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build"
   },
   "dependencies": {

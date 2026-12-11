@@ -27,12 +27,13 @@ Cambios anteriores (9 dic 2026): navegación más rápida entre pantallas; regis
 ## Pendientes
 
 - [ ] **Temporada 2027:** cuando Highlightly o ESPN la publiquen, tocar *Actualizar* en Admin. El 11 dic ESPN todavía no tenía partidos de 2027 de la Libertadores, la Sudamericana ni el Uruguayo.
-- [ ] **Copias de seguridad:** Supabase Free no guarda backups. Hacer una copia de la base antes de que empiece la Libertadores 2027 (3 feb).
+- [ ] **Copias de seguridad:** Supabase Free no guarda backups. `npm run db:backup` guarda una copia probada en tu carpeta Documentos, en `penca-copias`. Cómo restaurarla: [`BACKUP.md`](BACKUP.md). Hacer otra antes del 3 feb, cuando ya estén el fixture y los grupos. Durante los torneos, una por semana.
 - [ ] **Aviso en un iPhone:** probarlo después de publicar. En iPhone primero hay que agregar la app a la pantalla de inicio.
 - [ ] **Prueba completa con Supabase local** (`supabase start` + Google OAuth) en una máquina con Docker. El SQL se validó con `npm run db:check`, pero no contra Supabase completo.
 
 ## Hecho
 
+- [x] Primera copia de la base (11 dic 2026), con `npm run db:backup`. Tiene 3 cuentas y 1 torneo.
 - [x] Aviso push probado en un celular de verdad (11 dic 2026).
 - [x] `HIGHLIGHTLY_API_KEY` cargada en Vercel.
 - [x] Mudanza a San Pablo: **descartada** (11 dic 2026). La app y la base quedan en Estados Unidos.
