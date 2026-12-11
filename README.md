@@ -158,9 +158,6 @@ Cosas que el spec no cerraba y resolví así (cambiables):
 - **Hora**: todo se guarda en UTC y se muestra en hora de Montevideo.
 - **Notificaciones**: Web Push estándar con VAPID (sin Firebase). Los avisos salen del cron por ventanas de tiempo, no por eventos: una corrida perdida o un resultado cargado a mano se avisan igual en la siguiente. Una suscripción por navegador; si otra cuenta la activa en el mismo navegador, pasa a esa cuenta.
 
-## Pendiente
+## Estado y pendientes
 
-- Probar el push en un teléfono real (Android y iPhone instalado). Se verificó el envío del servidor contra un servicio de push falso (VAPID, cifrado aes128gcm, 410 borra la suscripción) y el service worker en el navegador, pero el navegador de prueba bloquea las notificaciones.
-- Temporada 2027: ni Highlightly ni ESPN la publicaron todavía (probado el 9 dic 2026). Cuando aparezca, alcanza con tocar *Actualizar*.
-- Correr `supabase start` + el flujo completo de Google OAuth en una máquina con Docker: el SQL se validó con `npm run db:check` (Postgres con un stub de `auth`), no contra el stack completo de Supabase.
-- Deploy (Vercel + Supabase cloud): pasos en [`docs/DEPLOY.md`](docs/DEPLOY.md).
+En [`docs/ESTADO.md`](docs/ESTADO.md). El deploy (Vercel + Supabase) está en [`docs/DEPLOY.md`](docs/DEPLOY.md).
